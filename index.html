@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FDE 실습 데모</title>
+<link rel="icon" href="02-harugyeol-cs-agent/demo/icon.svg">
+<style>
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif; color:#212225; background:#fff; line-height:1.65; word-break:keep-all; }
+  main { max-width:860px; margin:0 auto; padding:56px 24px 72px; }
+  h1 { font-size:30px; letter-spacing:-.02em; margin-bottom:10px; }
+  h2 { font-size:21px; margin-bottom:4px; }
+  p { color:#4b4e55; }
+  .note { margin:22px 0 8px; padding:14px 18px; background:#f2f6fa; border-radius:10px; font-size:15px; }
+  section { border-top:1px solid #dbdce0; padding:28px 0; margin-top:28px; }
+  .links { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+  a { color:#0b63b5; }
+  .links a { padding:10px 16px; min-height:44px; border:1px solid #0b63b5; border-radius:8px; text-decoration:none; font-weight:600; }
+  .links a.main { background:#0b63b5; color:#fff; }
+  a:focus-visible { outline:3px solid #7fb5e6; outline-offset:2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>FDE 실습 데모</h1>
+  <p>가상 고객사를 상대로 현장 파악부터 구현과 평가까지 해 본 개인 실습입니다. 과정과 설계 근거는 <a href="https://github.com/ctm-sh/fde-practice">GitHub 저장소</a>에 있습니다.</p>
+  <div class="note"><b>이 데모에서는 AI 가 동작하지 않습니다.</b> 하루결 챗봇의 답은 실제 실행 때 기록한 것이고, 로웰 콘솔의 초안은 규칙으로 만든 템플릿입니다. 고객사, 인물, 주문, 수치는 모두 가상입니다.</div>
+  <section>
+    <h2>하루결 CS 에이전트</h2>
+    <p>소형 가전 쇼핑몰의 고객 챗봇과 직원 콘솔. AI 가 답하지 못하는 문의는 담당자가 이어받습니다.</p>
+    <div class="links"><a class="main" href="02-harugyeol-cs-agent/demo/index.html">고객 사이트와 챗봇</a><a class="main" href="02-harugyeol-cs-agent/demo/console.html">직원 콘솔</a><a href="02-harugyeol-cs-agent/design/agent-architecture.html">에이전트 구성도</a></div>
+  </section>
+  <section>
+    <h2>로웰 스튜디오 일본 CS</h2>
+    <p>일본에 진출한 의류 쇼핑몰. 답장이 느린 진짜 이유를 찾고, 검수를 기록으로 줄여 갑니다.</p>
+    <div class="links"><a class="main" href="01-jp-apparel-cs/showcase.html">한 장 설계도</a><a class="main" href="01-jp-apparel-cs/app/index.html">CS 콘솔</a></div>
+  </section>
+</main>
+</body>
+</html>

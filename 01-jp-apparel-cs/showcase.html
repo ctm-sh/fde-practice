@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}</style>
+<title>로웰 CS 대응 설계도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Noto+Sans+JP:wght@500&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: 설계도(블루프린트) — 범례 → 전체 흐름도 → 사전 방지·복수 요청·정책 표·단계 다이어그램 → 문의별 카드 → 성과 */
+:root{
+  --bg:#f2f5f4; --paper:#ffffff; --grid:#e3e9e7; --fg:#15201c; --muted:#5a6964; --line:#8a9a95;
+  --code:#3d5a80; --code-bg:#e3ebf5;
+  --ai:#0b6656; --ai-bg:#d7eee7;
+  --human:#a3620a; --human-bg:#fbecd2;
+  --cust:#56655f; --cust-bg:#eef1f0;
+  --ok:#1d7340; --ok-bg:#dcf1e3; --bad:#b42318; --bad-bg:#fde4e1;
+  --f-ui:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-jp:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1412; --paper:#151d1a; --grid:#1f2a27; --fg:#e3ebe8; --muted:#98a7a2; --line:#6c7c77;
+  --code:#9db8e0; --code-bg:#1b2738; --ai:#55c9ad; --ai-bg:#14352d; --human:#f0b864; --human-bg:#37280f;
+  --cust:#a6b3ae; --cust-bg:#1d2522; --ok:#72d494; --ok-bg:#163222; --bad:#ff8b80; --bad-bg:#3b1917; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0e1412; --paper:#151d1a; --grid:#1f2a27; --fg:#e3ebe8; --muted:#98a7a2; --line:#6c7c77;
+  --code:#9db8e0; --code-bg:#1b2738; --ai:#55c9ad; --ai-bg:#14352d; --human:#f0b864; --human-bg:#37280f;
+  --cust:#a6b3ae; --cust-bg:#1d2522; --ok:#72d494; --ok-bg:#163222; --bad:#ff8b80; --bad-bg:#3b1917; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4.5vw,44px);font-weight:900;letter-spacing:-.02em;line-height:1.15}
+h2{font-size:22px;font-weight:900;letter-spacing:-.01em}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.sheet{background:var(--paper);border:1px solid var(--grid);border-radius:12px;padding:20px;min-width:0}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.sec-head p{color:var(--muted);font-size:14px}
+
+/* 헤더 */
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:end}
+@media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero .lede{color:var(--muted);margin-top:10px;max-width:56ch}
+.note{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:3px 10px;margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--paper);border:1px solid var(--grid);border-radius:10px;padding:12px}
+.kpi .v{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .v s{font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;margin-right:4px}
+.kpi .l{font-size:12px;color:var(--muted)}
+
+/* 범례 */
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:14px;height:14px;border-radius:4px;border:2px solid}
+.sw.code{background:var(--code-bg);border-color:var(--code)} .sw.ai{background:var(--ai-bg);border-color:var(--ai)}
+.sw.human{background:var(--human-bg);border-color:var(--human)} .sw.cust{background:var(--cust-bg);border-color:var(--cust)}
+
+/* SVG 다이어그램 */
+.dia{overflow-x:auto}
+.dia svg{display:block;width:100%;height:auto;font-family:var(--f-ui)}
+.dia.wide svg{min-width:860px}
+.dia.mid svg{min-width:640px}
+.b-code{fill:var(--code-bg);stroke:var(--code);stroke-width:2}
+.b-ai{fill:var(--ai-bg);stroke:var(--ai);stroke-width:2}
+.b-human{fill:var(--human-bg);stroke:var(--human);stroke-width:2}
+.b-cust{fill:var(--cust-bg);stroke:var(--cust);stroke-width:2}
+.b-ok{fill:var(--ok-bg);stroke:var(--ok);stroke-width:2}
+.b-dec{fill:var(--paper);stroke:var(--fg);stroke-width:2}
+.t{fill:var(--fg);font-size:15px;font-weight:700}
+.ts{fill:var(--muted);font-size:12px;font-weight:500}
+.tl{fill:var(--muted);font-size:12px;font-weight:500}
+.tjp{fill:var(--fg);font-size:12px;font-family:var(--f-jp)}
+.ln{fill:none;stroke:var(--line);stroke-width:2}
+.ln.d{stroke-dasharray:6 5}
+.ln.bad{stroke:var(--bad)}
+.ln.ok{stroke:var(--ok)}
+.ah{fill:var(--line)} .ah-bad{fill:var(--bad)} .ah-ok{fill:var(--ok)}
+.pillbg{fill:var(--paper);stroke:var(--line);stroke-width:1}
+
+/* 카드 */
+.groups{display:flex;flex-direction:column;gap:22px}
+.stack{display:flex;flex-direction:column}
+.grp-title{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.grp-title::after{content:"";flex:1;height:1px;background:var(--grid)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px}
+.card{background:var(--paper);border:1px solid var(--grid);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card .q{font-family:var(--f-jp);font-size:12px;color:var(--muted);background:var(--cust-bg);border-radius:6px;padding:6px 8px}
+.mode{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;border:1.5px solid}
+.mode.rule{color:var(--code);border-color:var(--code)} .mode.flow{color:var(--ai);border-color:var(--ai)} .mode.human{color:var(--human);border-color:var(--human)}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.chain i{font-style:normal;font-size:12px;font-weight:500;border-radius:6px;padding:3px 8px;border:1.5px solid;white-space:nowrap}
+.chain i.c{background:var(--code-bg);border-color:var(--code)} .chain i.a{background:var(--ai-bg);border-color:var(--ai)}
+.chain i.h{background:var(--human-bg);border-color:var(--human)} .chain i.o{background:var(--ok-bg);border-color:var(--ok)}
+.chain b{color:var(--line);font-weight:400;font-size:12px}
+.why{font-size:13px;display:flex;gap:8px}
+.why::before{content:"왜";flex:none;font-size:11px;font-weight:700;color:var(--paper);background:var(--fg);border-radius:4px;padding:1px 5px;height:fit-content;margin-top:2px}
+.res{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--grid);padding-top:10px}
+.res .k{font-size:12px;color:var(--muted)}
+.res .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.res .v.good{color:var(--ok)}
+.res .exp{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+
+/* 성과 */
+.bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px 28px}
+.bar-row{display:flex;flex-direction:column;gap:6px}
+.bar-row .lab{display:flex;justify-content:space-between;font-size:13px;gap:8px}
+.bar-row .lab b{font-variant-numeric:tabular-nums}
+.track{position:relative;height:22px;background:var(--grid);border-radius:5px;overflow:hidden}
+.track .before{position:absolute;inset:0 auto 0 0;background:var(--line);opacity:.35}
+.track .after{position:absolute;inset:4px auto 4px 0;background:var(--ok);border-radius:0 4px 4px 0}
+.split3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.split3{grid-template-columns:minmax(0,1fr)}}
+.eff{border-radius:12px;padding:16px;border:2px solid;display:flex;flex-direction:column;gap:6px}
+.eff.cash{border-color:var(--ok);background:var(--ok-bg)}
+.eff.time{border-color:var(--human);background:var(--human-bg)}
+.eff.plan{border-color:var(--line);border-style:dashed}
+.eff .v{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+.foot{font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <p class="eyebrow">LOWELL STUDIO · 일본 CS · FDE 실습</p>
+      <h1>문의별로 무엇을 누가 맡나</h1>
+      <p class="lede">사실은 코드가, 문장은 AI가, 책임은 사람이 맡는 구조. 문의 유형마다 왜 그렇게 나눴고 무엇이 바뀌었는지.</p>
+      <span class="note">가상 고객사 · 모든 수치는 실습용 가상 수치</span>
+    </div>
+    <div class="kpis" aria-label="핵심 성과">
+      <div class="kpi"><div class="v"><s>19h</s>4.8h</div><div class="l">첫 응답 시간</div></div>
+      <div class="kpi"><div class="v"><s>196</s>90</div><div class="l">배송 문의 / 주</div></div>
+      <div class="kpi"><div class="v"><s>60</s>28</div><div class="l">48시간 재문의 / 주</div></div>
+      <div class="kpi"><div class="v">+182만</div><div class="l">반품 비용 절감 / 월</div></div>
+      <div class="kpi"><div class="v">+58만</div><div class="l">순효과 / 월</div></div>
+      <div class="kpi"><div class="v">−21h</div><div class="l">사토 업무 / 주</div></div>
+    </div>
+  </header>
+
+  <div class="legend" aria-label="범례">
+    <span><i class="sw cust"></i>고객</span>
+    <span><i class="sw code"></i>코드 (조회·계산·검사·경로)</span>
+    <span><i class="sw ai"></i>AI (분류·초안)</span>
+    <span><i class="sw human"></i>사람 (확인·검수·판단)</span>
+  </div>
+
+  <!-- 1. 전체 흐름 -->
+  <section class="sec" id="flow">
+    <div class="sec-head"><h2>전체 흐름</h2><p>문의 한 건이 답장이 되기까지</p></div>
+    <div class="sheet dia wide">
+      <svg viewBox="0 0 1100 560" role="img" aria-label="문의 처리 전체 흐름도: 분류, 사실 조회, 초안, 코드 검사, 경로 결정, 네 갈래 처리, 기록과 단계 판정">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="a1ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-ok" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="a1bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+        <!-- 1행 -->
+        <rect class="b-cust" x="20" y="40" width="120" height="64" rx="10"/><text class="t" x="80" y="70" text-anchor="middle">문의</text><text class="ts" x="80" y="90" text-anchor="middle">메일·LINE·라쿠텐</text>
+        <rect class="b-ai" x="180" y="40" width="150" height="64" rx="10"/><text class="t" x="255" y="70" text-anchor="middle">분류</text><text class="ts" x="255" y="90" text-anchor="middle">요청 전부 + 확신도</text>
+        <rect class="b-code" x="180" y="150" width="150" height="56" rx="10"/><text class="t" x="255" y="176" text-anchor="middle">키워드 규칙</text><text class="ts" x="255" y="194" text-anchor="middle">두 번째 의견</text>
+        <path class="ln d" d="M255,104 L255,150" marker-start="url(#a1)" marker-end="url(#a1)"/>
+        <polygon class="b-dec" points="420,72 455,40 490,72 455,104"/><text class="t" x="455" y="77" text-anchor="middle">확실?</text>
+        <rect class="b-code" x="530" y="40" width="150" height="64" rx="10"/><text class="t" x="605" y="70" text-anchor="middle">사실 조회</text><text class="ts" x="605" y="90" text-anchor="middle">요청별로 한 번에</text>
+        <rect class="b-ai" x="720" y="40" width="150" height="64" rx="10"/><text class="t" x="795" y="70" text-anchor="middle">초안</text><text class="ts" x="795" y="90" text-anchor="middle">한 통 · ■ 구역</text>
+        <rect class="b-code" x="910" y="40" width="170" height="64" rx="10"/><text class="t" x="995" y="70" text-anchor="middle">코드 검사</text><text class="ts" x="995" y="90" text-anchor="middle">형식·근거·요청별 답</text>
+        <path class="ln" d="M140,72 L180,72" marker-end="url(#a1)"/>
+        <path class="ln" d="M330,72 L420,72" marker-end="url(#a1)"/>
+        <path class="ln ok" d="M490,72 L530,72" marker-end="url(#a1ok)"/><text class="tl" x="497" y="62">예</text>
+        <path class="ln" d="M680,72 L720,72" marker-end="url(#a1)"/>
+        <path class="ln" d="M870,72 L910,72" marker-end="url(#a1)"/>
+        <!-- 미분류 분기 -->
+        <path class="ln bad" d="M455,104 L455,160" marker-end="url(#a1bad)"/><text class="tl" x="463" y="138">아니오</text>
+        <rect class="b-human" x="380" y="160" width="150" height="56" rx="10"/><text class="t" x="455" y="186" text-anchor="middle">도윤 · 분류 확인</text><text class="ts" x="455" y="204" text-anchor="middle">초안 없이 사람에게</text>
+        <path class="ln d" d="M530,188 L605,188 L605,104" marker-end="url(#a1)"/>
+        <!-- 경로 -->
+        <path class="ln" d="M995,104 L995,170" marker-end="url(#a1)"/>
+        <rect class="b-code" x="890" y="170" width="190" height="64" rx="10"/><text class="t" x="985" y="200" text-anchor="middle">경로 결정</text><text class="ts" x="985" y="220" text-anchor="middle">요청 중 가장 엄격한 것</text>
+        <!-- 네 갈래 -->
+        <path class="ln" d="M985,234 L985,262 L135,262 L135,300" marker-end="url(#a1)"/>
+        <path class="ln" d="M395,262 L395,300" marker-end="url(#a1)"/>
+        <path class="ln" d="M655,262 L655,300" marker-end="url(#a1)"/>
+        <path class="ln" d="M985,262 L985,300" marker-end="url(#a1)"/>
+        <rect class="b-ok" x="40" y="300" width="190" height="64" rx="10"/><text class="t" x="135" y="328" text-anchor="middle">자동 발송</text><text class="ts" x="135" y="348" text-anchor="middle">3단계 · 표본 20% 검수</text>
+        <rect class="b-human" x="300" y="300" width="190" height="64" rx="10"/><text class="t" x="395" y="328" text-anchor="middle">도윤 확인</text><text class="ts" x="395" y="348" text-anchor="middle">2단계 · 사실만 확인</text>
+        <rect class="b-human" x="560" y="300" width="190" height="64" rx="10"/><text class="t" x="655" y="328" text-anchor="middle">도윤 → 사토 검수</text><text class="ts" x="655" y="348" text-anchor="middle">1단계·민감·충돌</text>
+        <rect class="b-human" x="890" y="300" width="190" height="64" rx="10"/><text class="t" x="985" y="328" text-anchor="middle">사토 작성</text><text class="ts" x="985" y="348" text-anchor="middle">관세·불량 (사람 전담)</text>
+        <!-- 기록 -->
+        <path class="ln" d="M135,364 L135,410 L420,410 L420,440" marker-end="url(#a1)"/>
+        <path class="ln" d="M395,364 L395,410"/>
+        <path class="ln" d="M655,364 L655,410 L520,410 L520,440" marker-end="url(#a1)"/>
+        <rect class="b-code" x="360" y="440" width="220" height="64" rx="10"/><text class="t" x="470" y="468" text-anchor="middle">검수 기록</text><text class="ts" x="470" y="488" text-anchor="middle">초안 ↔ 최종본 자동 비교</text>
+        <path class="ln" d="M580,472 L700,472" marker-end="url(#a1)"/>
+        <rect class="b-code" x="700" y="440" width="190" height="64" rx="10"/><text class="t" x="795" y="468" text-anchor="middle">단계 판정</text><text class="ts" x="795" y="488" text-anchor="middle">연속 무오류·수정률</text>
+        <path class="ln d ok" d="M890,472 L1060,472 L1060,234" marker-end="url(#a1ok)"/><text class="tl" x="905" y="530">기준을 넘으면 검수를 줄여 경로가 바뀜</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 2. 복수 요청 -->
+  <section class="sec" id="multi">
+    <div class="sec-head"><h2>요청이 여러 개일 때</h2><p>사람에게 넘기지 않고 한 통으로</p></div>
+    <div class="sheet dia mid">
+      <svg viewBox="0 0 960 260" role="img" aria-label="복수 요청 처리: 문의 하나를 교환과 도착 문의로 나눠 각각 사실을 조회하고 초안 한 통으로 합친 뒤 더 엄격한 경로를 따른다">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+        <rect class="b-cust" x="10" y="90" width="220" height="80" rx="10"/><text class="tjp" x="120" y="122" text-anchor="middle">Sサイズに交換したいです。</text><text class="tjp" x="120" y="146" text-anchor="middle">あと、いつ届きますか？</text>
+        <path class="ln" d="M230,130 L260,130 L260,60 L290,60" marker-end="url(#a2)"/><path class="ln" d="M260,130 L260,200 L290,200" marker-end="url(#a2)"/>
+        <rect class="b-ai" x="290" y="34" width="130" height="52" rx="10"/><text class="t" x="355" y="66" text-anchor="middle">교환</text>
+        <rect class="b-ai" x="290" y="174" width="130" height="52" rx="10"/><text class="t" x="355" y="206" text-anchor="middle">도착 문의</text>
+        <path class="ln" d="M420,60 L460,60" marker-end="url(#a2)"/><path class="ln" d="M420,200 L460,200" marker-end="url(#a2)"/>
+        <rect class="b-code" x="460" y="34" width="160" height="52" rx="10"/><text class="t" x="540" y="58" text-anchor="middle">재고 · 기한</text><text class="ts" x="540" y="76" text-anchor="middle">S 3점 · 7일</text>
+        <rect class="b-code" x="460" y="174" width="160" height="52" rx="10"/><text class="t" x="540" y="198" text-anchor="middle">배송 상태</text><text class="ts" x="540" y="216" text-anchor="middle">예정 11/27~29</text>
+        <path class="ln" d="M620,60 L650,60 L650,130 L680,130" marker-end="url(#a2)"/><path class="ln" d="M620,200 L650,200 L650,130"/>
+        <rect class="b-ai" x="680" y="80" width="140" height="100" rx="10"/><text class="t" x="750" y="112" text-anchor="middle">초안 한 통</text><text class="tjp" x="750" y="138" text-anchor="middle">■ 交換について</text><text class="tjp" x="750" y="160" text-anchor="middle">■ お届け予定</text>
+        <path class="ln" d="M820,130 L850,130" marker-end="url(#a2)"/>
+        <rect class="b-human" x="850" y="96" width="100" height="68" rx="10"/><text class="t" x="900" y="124" text-anchor="middle">사토 검수</text><text class="ts" x="900" y="144" text-anchor="middle">교환이 더 엄격</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 3. 사전 방지 -->
+  <section class="sec" id="prevent">
+    <div class="sec-head"><h2>문의가 생기기 전에 막기</h2><p>AI가 아니라 규칙으로</p></div>
+    <div class="sheet dia mid">
+      <svg viewBox="0 0 960 330" role="img" aria-label="사전 방지 흐름: 현지 번호가 생기면 채널별로 알림을 보내고, 특송사 회신은 종류에 따라 자동 알림 또는 AI 초안과 사토 확인으로 처리">
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+        <text class="tl" x="10" y="22">현지 택배 번호 알림</text>
+        <rect class="b-code" x="10" y="40" width="150" height="56" rx="10"/><text class="t" x="85" y="66" text-anchor="middle">특송사 API</text><text class="ts" x="85" y="84" text-anchor="middle">통관 완료</text>
+        <path class="ln" d="M160,68 L200,68" marker-end="url(#a3)"/>
+        <rect class="b-code" x="200" y="40" width="160" height="56" rx="10"/><text class="t" x="280" y="66" text-anchor="middle">현지 번호 생성</text><text class="ts" x="280" y="84" text-anchor="middle">야마토·사가와</text>
+        <path class="ln" d="M360,68 L400,68 L400,46 L440,46" marker-end="url(#a3)"/><path class="ln" d="M400,68 L400,112 L440,112" marker-end="url(#a3)"/>
+        <rect class="b-ok" x="440" y="22" width="200" height="48" rx="10"/><text class="t" x="540" y="52" text-anchor="middle">자사몰 · 메일·LINE 자동</text>
+        <rect class="b-code" x="440" y="88" width="200" height="48" rx="10"/><text class="t" x="540" y="118" text-anchor="middle">라쿠텐 · API 자동</text>
+        <path class="ln d" d="M640,112 L680,112" marker-end="url(#a3)"/>
+        <rect class="b-human" x="680" y="88" width="270" height="48" rx="10"/><text class="t" x="815" y="112" text-anchor="middle">개발 전: 문구 생성 → 도윤 붙여 넣기</text><text class="ts" x="815" y="128" text-anchor="middle">⑤에서 빠져 있던 채널</text>
+        <text class="tl" x="10" y="196">특송사 회신 (통관 보류 이후)</text>
+        <rect class="b-code" x="10" y="214" width="150" height="56" rx="10"/><text class="t" x="85" y="240" text-anchor="middle">특송사 회신</text><text class="ts" x="85" y="258" text-anchor="middle">1~2영업일</text>
+        <path class="ln" d="M160,242 L200,242" marker-end="url(#a3)"/>
+        <polygon class="b-dec" points="200,242 250,210 300,242 250,274"/><text class="t" x="250" y="247" text-anchor="middle">종류</text>
+        <path class="ln" d="M300,242 L330,242 L330,226 L360,226" marker-end="url(#a3)"/><text class="tl" x="306" y="212">통관 완료</text>
+        <rect class="b-ok" x="360" y="204" width="180" height="44" rx="10"/><text class="t" x="450" y="231" text-anchor="middle">자동 알림</text>
+        <path class="ln" d="M250,274 L250,300 L360,300" marker-end="url(#a3)"/><text class="tl" x="258" y="292">서류·관세</text>
+        <rect class="b-ai" x="360" y="278" width="180" height="44" rx="10"/><text class="t" x="450" y="305" text-anchor="middle">AI 초안</text>
+        <path class="ln" d="M540,300 L580,300" marker-end="url(#a3)"/>
+        <rect class="b-human" x="580" y="278" width="180" height="44" rx="10"/><text class="t" x="670" y="305" text-anchor="middle">사토 확인 → 발송</text>
+        <text class="ts" x="780" y="296">돈·서류가 걸리면 사람</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 4. 정책 표 + 단계 -->
+  <div class="split3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))">
+    <section class="sec" id="policy">
+      <div class="sec-head"><h2>정책 숫자는 한 곳에</h2></div>
+      <div class="sheet dia">
+        <svg viewBox="0 0 520 300" role="img" aria-label="정책 문서가 AI 수정안과 도윤 확인을 거쳐 정책 표에 반영되고, 매뉴얼, 기한 계산, AI 근거, 평가셋이 모두 그 표를 읽는다">
+          <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="b-cust" x="10" y="20" width="130" height="44" rx="8"/><text class="t" x="75" y="47" text-anchor="middle">정책 문서</text>
+          <path class="ln" d="M75,64 L75,90" marker-end="url(#a4)"/>
+          <rect class="b-ai" x="10" y="90" width="130" height="44" rx="8"/><text class="t" x="75" y="117" text-anchor="middle">AI 수정안</text>
+          <path class="ln" d="M75,134 L75,160" marker-end="url(#a4)"/>
+          <rect class="b-human" x="10" y="160" width="130" height="44" rx="8"/><text class="t" x="75" y="187" text-anchor="middle">도윤 확인</text>
+          <path class="ln" d="M140,182 L180,182 L180,150 L200,150" marker-end="url(#a4)"/>
+          <rect class="b-code" x="200" y="104" width="130" height="92" rx="12" style="stroke-width:3"/><text class="t" x="265" y="140" text-anchor="middle">정책 표</text><text class="ts" x="265" y="160" text-anchor="middle">기한·일수·기준액</text><text class="ts" x="265" y="178" text-anchor="middle">단일 출처</text>
+          <path class="ln" d="M330,126 L360,126 L360,40 L380,40" marker-end="url(#a4)"/>
+          <path class="ln" d="M360,126 L360,110 L380,110" marker-end="url(#a4)"/>
+          <path class="ln" d="M330,174 L360,174 L360,190 L380,190" marker-end="url(#a4)"/>
+          <path class="ln" d="M360,174 L360,260 L380,260" marker-end="url(#a4)"/>
+          <rect class="b-code" x="380" y="20" width="130" height="40" rx="8"/><text class="t" x="445" y="45" text-anchor="middle">매뉴얼 문장</text>
+          <rect class="b-code" x="380" y="90" width="130" height="40" rx="8"/><text class="t" x="445" y="115" text-anchor="middle">기한 계산</text>
+          <rect class="b-ai" x="380" y="170" width="130" height="40" rx="8"/><text class="t" x="445" y="195" text-anchor="middle">AI 초안 근거</text>
+          <rect class="b-code" x="380" y="240" width="130" height="40" rx="8"/><text class="t" x="445" y="265" text-anchor="middle">평가셋</text>
+          <text class="tl" x="10" y="250">예전: 매뉴얼 5일 ≠ 코드 3일</text><text class="tl" x="10" y="270">→ 정보 오류 1건</text>
+        </svg>
+      </div>
+    </section>
+    <section class="sec" id="stage">
+      <div class="sec-head"><h2>검수는 기록으로 줄인다</h2></div>
+      <div class="sheet dia">
+        <svg viewBox="0 0 520 300" role="img" aria-label="검수 단계 사다리: 1단계 전부 검수에서 수정률 3% 이하 2주면 2단계 표본 검수, 연속 300건 정보 오류 0건이면 3단계 자동 발송. 정보 오류가 나면 1단계로 되돌림">
+          <defs>
+            <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-ok" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="a5b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="b-human" x="10" y="190" width="150" height="80" rx="10"/><text class="t" x="85" y="224" text-anchor="middle">1단계</text><text class="ts" x="85" y="246" text-anchor="middle">사토 전부 검수</text>
+          <rect class="b-human" x="185" y="120" width="150" height="150" rx="10" style="opacity:.85"/><text class="t" x="260" y="154" text-anchor="middle">2단계</text><text class="ts" x="260" y="176" text-anchor="middle">표본 검수</text>
+          <rect class="b-ok" x="360" y="50" width="150" height="220" rx="10"/><text class="t" x="435" y="84" text-anchor="middle">3단계</text><text class="ts" x="435" y="106" text-anchor="middle">자동 발송</text>
+          <path class="ln ok" d="M90,180 Q120,110 180,140" marker-end="url(#a5)"/><text class="tl" x="20" y="112">수정률 ≤3%</text><text class="tl" x="20" y="128">2주 유지</text>
+          <path class="ln ok" d="M265,110 Q300,30 355,70" marker-end="url(#a5)"/><text class="tl" x="200" y="34">연속 300건</text><text class="tl" x="200" y="50">정보 오류 0</text>
+          <path class="ln bad d" d="M435,270 Q300,300 160,262" marker-end="url(#a5b)"/><text class="tl" x="250" y="296" style="fill:var(--bad)">정보 오류 → 1단계로</text>
+        </svg>
+      </div>
+    </section>
+  </div>
+
+  <!-- 5. 문의별 -->
+  <section class="sec" id="types">
+    <div class="sec-head"><h2>문의별 대응</h2><p>무엇을, 왜, 그래서</p></div>
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <!-- 6. 성과 -->
+  <section class="sec" id="result">
+    <div class="sec-head"><h2>성과</h2><p>오픈 전 → 오픈 8주 차</p></div>
+    <div class="sheet bars" id="bars"></div>
+    <div class="split3">
+      <div class="eff cash"><span class="small">현금 절감</span><span class="v">월 +58만 원</span><span class="small">반품 +182만 − 운영비 124만 · 개발비 600만은 약 10개월에 회수</span></div>
+      <div class="eff time"><span class="small">재배치 효과 (시간)</span><span class="v">주 −21시간</span><span class="small">사토 님. 사람을 줄이지 않았으니 금액으로 더하지 않음</span></div>
+      <div class="eff plan"><span class="small">아직 재지 않은 효과</span><span class="v">측정 계획</span><span class="small">문의 고객의 30일 내 구매율 · 12주 차 보고</span></div>
+    </div>
+  </section>
+
+  <p class="foot">가상 고객사 로웰 스튜디오 · FDE 실습 ①~⑥ · 수치는 모두 실습용 가상 수치</p>
+</div>
+
+<script>
+/* 문의별 카드 데이터: c=코드, a=AI, h=사람, o=자동 발송 */
+const GROUPS = [
+  {name:"배송", items:[
+    {t:"현지 번호 모름", q:"追跡番号を入力しても「該当なし」", mode:["rule","알림으로 없애기 + 워크플로"], chain:[["c","현지 번호 알림"],["a","초안"],["c","검사"],["o","자동 발송"]],
+     why:"절반 이상이 번호를 안내받지 못해 생긴 운영 문제였어요", k:"배송 문의 / 주", v:"196 → 90", good:true},
+    {t:"도착 문의", q:"いつ頃届きますか？", mode:["flow","워크플로"], chain:[["c","예정일 계산"],["a","초안"],["c","검사"],["o","자동 발송"]],
+     why:"예정일은 코드가 계산하고, 틀려도 피해가 작아요", k:"첫 응답 · 재문의율", v:"0.2시간 · 4%", good:true},
+    {t:"실제 지연", q:"「税関で保留」と表示されています", mode:["flow","워크플로 + 후속 연결"], chain:[["a","초안"],["h","도윤"],["h","사토"],["c","특송사 회신 연결"]],
+     why:"지킬 수 없는 '오늘 중 연락'과 끊긴 후속 연락이 재문의를 만들었어요", k:"재문의 (2주)", v:"14 → 1", good:true, exp:true},
+    {t:"배송지 변경", q:"届け先の住所を変更したいです", mode:["flow","워크플로"], chain:[["c","출고 전후 확인"],["a","초안"],["h","도윤 처리"]],
+     why:"실제 변경은 시스템 권한이라 사람이 해요", k:"출고 전 판단", v:"코드가 결정"}
+  ]},
+  {name:"주문", items:[
+    {t:"교환", q:"Lサイズに交換したいです", mode:["flow","워크플로 + 재고 분기"], chain:[["c","재고 조회"],["a","초안"],["h","도윤"],["h","사토"]],
+     why:"매뉴얼에 교환이 없어 AI가 반품 안내를 하고 있었어요", k:"재문의 (2주)", v:"15 → 2", good:true, exp:true},
+    {t:"반품·환불", q:"返品したいです。どこに送れば？", mode:["flow","워크플로"], chain:[["c","정책 표 기한"],["c","오사카 주소"],["a","초안"],["h","도윤"]],
+     why:"매뉴얼의 옛 한국 주소 때문에 국제 반송이 생겼어요", k:"반품 비용 / 월", v:"−182만 원", good:true},
+    {t:"결제", q:"コンビニ払いの期限は？", mode:["flow","워크플로"], chain:[["c","정책 표 기한"],["a","초안"],["h","도윤"]],
+     why:"매뉴얼은 5일, 계산 코드는 3일로 어긋나 있었어요", k:"정보 오류 (2주)", v:"1 → 0", good:true},
+    {t:"취소", q:"キャンセルできますか？", mode:["flow","워크플로"], chain:[["c","출고 여부"],["a","초안"],["h","도윤"],["h","사토"]],
+     why:"취소 처리는 되돌리기 어려워 사람이 확인해요", k:"배송지 변경과 겹치면", v:"충돌 → 사토"}
+  ]},
+  {name:"상담", items:[
+    {t:"사이즈·소재", q:"SとMどちらがいいですか？", mode:["flow","워크플로 (사토 → 도윤 이관)"], chain:[["c","실측·재고"],["a","초안 + 目安"],["h","도윤"],["h","사토"]],
+     why:"문서는 있었는데 담당 결정이 빠져 사토 님에게만 쌓였어요", k:"첫 응답", v:"18 → 2.5시간", good:true},
+    {t:"관세·소비세", q:"消費税を請求されました", mode:["human","사람 전담"], chain:[["c","금액 기준 판단"],["a","참고 자료"],["h","사토 작성"]],
+     why:"돈이 걸린 항의라 사과와 설명을 사람이 해요", k:"기준 금액", v:"16,000円 (코드)"},
+    {t:"불량·오배송", q:"ボタンが取れていました", mode:["human","사람 전담"], chain:[["c","주문 조회"],["h","사토 작성"]],
+     why:"사진 확인과 보상 판단이 필요해요", k:"AI 역할", v:"자료 정리만"},
+    {t:"미분류", q:"ポイントはいつ付きますか？", mode:["human","사람 확인"], chain:[["a","분류 실패"],["h","도윤 분류"],["a","초안"]],
+     why:"예전엔 '도착 문의'로 떨어져 자동 발송될 수 있었어요", k:"분류 기록", v:"평가셋으로 축적"}
+  ]}
+];
+const MODE_LABEL = {rule:"rule", flow:"flow", human:"human"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("groups").innerHTML = GROUPS.map(g =>
+  '<div class="stack"><div class="grp-title">'+esc(g.name)+'</div><div class="cards" style="margin-top:10px">'+
+  g.items.map(it =>
+    '<article class="card"><div class="top"><h3>'+esc(it.t)+'</h3><span class="mode '+MODE_LABEL[it.mode[0]]+'">'+esc(it.mode[1])+'</span></div>'+
+    '<p class="q">'+esc(it.q)+'</p>'+
+    '<div class="chain">'+it.chain.map(([k,l]) => '<i class="'+k+'">'+esc(l)+'</i>').join('<b>→</b>')+'</div>'+
+    '<p class="why">'+esc(it.why)+'</p>'+
+    '<div class="res"><span class="k">'+esc(it.k)+'</span><span class="v'+(it.good?' good':'')+'">'+esc(it.v)+'</span>'+(it.exp?'<span class="exp">조치 후 기대</span>':'')+'</div></article>'
+  ).join("")+'</div></div>'
+).join("");
+
+/* 성과 막대: 줄어야 좋은 지표는 짧아질수록, 평점은 길어질수록 좋음 */
+const BARS = [
+  {l:"첫 응답 시간", b:19, a:4.8, u:"시간", max:19},
+  {l:"사이즈 첫 응답", b:18, a:2.5, u:"시간", max:18},
+  {l:"배송 문의 / 주", b:196, a:90, u:"건", max:196},
+  {l:"48시간 재문의 / 주", b:60, a:28, u:"건", max:60},
+  {l:"사토 검수 / 주", b:17, a:5, u:"시간", max:17},
+  {l:"라쿠텐 평점", b:3.6, a:4.1, u:"", max:5}
+];
+document.getElementById("bars").innerHTML = BARS.map(x =>
+  '<div class="bar-row"><div class="lab"><span>'+esc(x.l)+'</span><b>'+x.b+x.u+' → '+x.a+x.u+'</b></div>'+
+  '<div class="track" role="img" aria-label="'+esc(x.l)+' '+x.b+x.u+'에서 '+x.a+x.u+'"><span class="before" style="width:'+(x.b/x.max*100)+'%"></span><span class="after" style="width:'+(x.a/x.max*100)+'%"></span></div></div>'
+).join("");
+</script>
+
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko" data-page="customer">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>하루결 (가상 쇼핑몰, 실습용)</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink:#212225; --sub:#5a5c63; --line:#dbdce0; --wire:#eef1f5; --bg:#ffffff; --soft:#f2f6fa; --blue:#1e84df; --blue-ink:#0b63b5;
+          --grad:#0b63b5; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Pretendard','Malgun Gothic',sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  button { font-family:inherit; cursor:pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  header { border-bottom:1px solid var(--line); }
+  .bar { max-width:1120px; margin:0 auto; padding:16px 24px; display:flex; align-items:center; gap:28px; }
+  .brand { font-size:20px; font-weight:800; letter-spacing:-0.02em; }
+  nav { display:flex; gap:22px; color:var(--sub); font-size:15px; flex:1; }
+  .login { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--sub); }
+  .login select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fff; max-width:260px; }
+  main { max-width:1120px; margin:0 auto; padding:24px; }
+  .wire { background:var(--wire); border:1px dashed #c3c8d1; border-radius:12px; color:#8b8f99; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .hero { height:260px; margin-bottom:28px; }
+  h2 { font-size:18px; margin:6px 0 14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:16px; margin-bottom:32px; }
+  .card { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .card .wire { height:150px; border:0; border-radius:0; border-bottom:1px dashed #c3c8d1; }
+  .card .info { padding:12px 14px; }
+  .card .name { font-weight:600; font-size:15px; }
+  .card .price { color:var(--sub); font-size:14px; }
+  .orders { border:1px solid var(--line); border-radius:12px; margin-bottom:32px; }
+  .orders .row { display:flex; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); font-size:14px; align-items:center; flex-wrap:wrap; }
+  .orders .row:last-child { border-bottom:0; }
+  .orders .id { font-variant-numeric:tabular-nums; color:var(--sub); min-width:150px; }
+  .tag { font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--soft); color:var(--blue-ink); }
+  footer { border-top:1px solid var(--line); color:var(--sub); font-size:12px; padding:20px 24px; text-align:center; }
+
+  /* 챗봇 */
+  #fab { position:fixed; right:24px; bottom:24px; width:60px; height:60px; border-radius:50%; border:0; background:#fff;
+         box-shadow:0 6px 20px rgba(33,34,37,.22); display:flex; align-items:center; justify-content:center; z-index:20; }
+  #fab img { width:38px; height:38px; }
+  #panel { position:fixed; right:24px; bottom:96px; width:380px; height:640px; max-height:calc(100vh - 120px); max-width:calc(100vw - 32px);
+           background:#fff; border:1px solid var(--line); border-radius:20px; box-shadow:0 16px 48px rgba(33,34,37,.24);
+           display:none; flex-direction:column; overflow:hidden; z-index:20; }
+  #panel.open { display:flex; }
+  .phead { background:var(--grad); color:#fff; padding:16px 18px; display:flex; align-items:center; gap:10px; }
+  .phead img { width:30px; height:30px; background:#fff; border-radius:50%; padding:3px; }
+  .phead .t { font-weight:700; font-size:16px; }
+  .phead .s { font-size:12px; opacity:.95; }
+  .phead button { margin-left:auto; background:transparent; border:0; color:#fff; font-size:22px; width:44px; height:44px; }
+  #log { flex:1; overflow-y:auto; padding:16px; background:var(--soft); display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:86%; padding:10px 13px; border-radius:16px; font-size:14.5px; white-space:pre-wrap; word-break:keep-all; }
+  .bot { background:#fff; border:1px solid var(--line); border-top-left-radius:4px; align-self:flex-start; }
+  .me { background:var(--blue); color:#fff; border-top-right-radius:4px; align-self:flex-end; }
+  .meta { font-size:11px; color:#8b8f99; align-self:flex-start; margin-top:-4px; }
+  .opts { display:flex; flex-direction:column; gap:6px; align-self:stretch; }
+  .opts button { background:#fff; border:1px solid var(--blue); color:var(--blue-ink); border-radius:12px; padding:11px 12px; font-size:14px; font-weight:600; text-align:left; min-height:44px; }
+  .opts button.primary { background:var(--blue); color:#fff; text-align:center; }
+  .typing { color:var(--sub); font-size:13px; align-self:flex-start; }
+  .staff { background:#fff; border:1px solid var(--blue); border-top-left-radius:4px; align-self:flex-start; }
+  .sys { align-self:center; font-size:12px; color:var(--sub); background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 10px; text-align:center; }
+  #live { background:#fff8e6; color:#7a5a00; font-size:12.5px; padding:6px 12px; border-bottom:1px solid #f3e3b5; }
+  form { display:flex; gap:8px; padding:12px; border-top:1px solid var(--line); background:#fff; }
+  form textarea { flex:1; resize:none; font:inherit; font-size:14.5px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; height:44px; }
+  form button { background:var(--blue); color:#fff; border:0; border-radius:12px; padding:0 16px; font-weight:700; min-width:60px; }
+  form button:disabled { background:#b9c4d1; cursor:default; }
+  .examples { display:flex; gap:6px; flex-wrap:wrap; padding:0 12px 10px; background:#fff; }
+  .examples button { font-size:12px; border:1px solid var(--line); background:#fff; color:var(--sub); border-radius:999px; padding:6px 10px; }
+</style>
+</head>
+<body>
+<div id="demo-bar"><b>정적 데모</b> AI 는 동작하지 않습니다. 오른쪽 아래 챗봇의 답은 실제 실행 때 기록한 것입니다. 모든 데이터는 합성입니다. <a href="console.html">직원 콘솔 보기</a> · <a href="https://github.com/ctm-sh/fde-practice">저장소</a></div>
+<div id="demo-toast" role="status"></div>
+<style>#demo-bar{background:#212225;color:#fff;font-size:13px;line-height:1.5;padding:8px 20px;text-align:center}#demo-bar a{color:#9cc6f0}#demo-bar b{margin-right:6px}
+#demo-toast{display:none;position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#212225;color:#fff;font-size:14px;padding:10px 18px;border-radius:10px;z-index:99}</style>
+
+<header><div class="bar">
+  <div class="brand">하루결</div>
+  <nav><span>주방가전</span><span>생활가전</span><span>기획전</span><span>고객센터</span></nav>
+  <label class="login">로그인한 고객 <select id="who" aria-label="로그인한 고객 고르기"></select></label>
+</div></header>
+<main>
+  <div class="wire hero">대표 배너 영역 (와이어프레임)</div>
+  <h2>내 주문</h2>
+  <div class="orders" id="orders"></div>
+  <h2>인기 상품</h2>
+  <div class="grid">
+    <div class="card"><div class="wire">상품 이미지</div><div class="info"><div class="name">전기포트 1.0L</div><div class="price">39,000원</div></div></div>
+    <div class="card"><div class="wire">상품 이미지</div><div class="info"><div class="name">미니 블렌더</div><div class="price">29,000원</div></div></div>
+    <div class="card"><div class="wire">상품 이미지</div><div class="info"><div class="name">에어프라이어 3.5L</div><div class="price">89,000원</div></div></div>
+    <div class="card"><div class="wire">상품 이미지</div><div class="info"><div class="name">1인용 밥솥</div><div class="price">59,000원</div></div></div>
+    <div class="card"><div class="wire">상품 이미지</div><div class="info"><div class="name">무선 핸디 청소기</div><div class="price">79,000원</div></div></div>
+  </div>
+</main>
+<footer>가상 쇼핑몰입니다. 채용 지원을 준비하며 만든 개인 실습 프로토타입이며 상품, 고객, 주문은 모두 지어낸 데이터입니다.</footer>
+
+<button id="fab" aria-label="상담 챗봇 열기"><img src="icon.svg" alt=""></button>
+<section id="panel" aria-label="상담 챗봇">
+  <div class="phead"><img src="icon.svg" alt=""><div><div class="t">하루결 상담</div><div class="s">AI 상담원이 먼저 답하고, 필요하면 담당자가 이어서 안내합니다</div></div>
+    <button id="close" aria-label="챗봇 닫기">×</button></div>
+  <div id="live" hidden></div>
+  <div id="log" aria-live="polite"></div>
+  <div class="examples" id="examples"></div>
+  <form id="f"><textarea id="t" placeholder="문의를 입력하세요" aria-label="문의 입력"></textarea><button id="send">보내기</button></form>
+</section>
+
+<script src="demo-data.js"></script>
+<script src="demo-shim.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const session = Math.random().toString(36).slice(2);
+let customers = [], busy = false;
+const EX = ["주문한 거 언제 와요?", "주문 취소해 주세요", "반품하고 싶어요", "제품이 작동을 안 해요", "환불 언제 돼요?"];
+
+function add(cls, text) { const d = document.createElement("div"); d.className = cls; d.textContent = text; $("log").appendChild(d); $("log").scrollTop = 1e9; return d; }
+function setBusy(b) { busy = b; $("send").disabled = b; }
+function current() { return customers.find(c => c.customer_id === $("who").value); }
+
+function renderOrders() {
+  const c = current(); $("orders").innerHTML = "";
+  (c ? c.orders : []).forEach(o => {
+    const r = document.createElement("div"); r.className = "row";
+    r.innerHTML = `<span class="id"></span><span class="p"></span><span class="tag"></span>`;
+    r.querySelector(".id").textContent = o.order_id; r.querySelector(".p").textContent = o.products;
+    r.querySelector(".tag").textContent = o.status + (o.channel !== "자사몰" ? " · " + o.channel : "");
+    $("orders").appendChild(r);
+  });
+  $("log").innerHTML = ""; add("msg bot", `안녕하세요 ${c ? c.name : ""}님, 하루결입니다. 무엇을 도와드릴까요?`);
+}
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error("서버 오류 " + r.status);
+  return r.json();
+}
+
+function show(res) {
+  if (res.kind === "to_staff") { poll(); return; }   // 담당자와 연결된 상태: 담당자의 답은 poll 이 가져온다
+  add("msg bot", res.reply);
+  // 담당자 연결 안내는 poll 이 대화 기록에서 가져온다 (여기서 또 붙이면 두 번 보인다)
+  if (res.ticket_id) add("meta", `접수번호 ${res.ticket_id}`);
+  if (res.kind === "confirm") {
+    const box = add("opts", "");
+    [["네, 진행해 주세요", true, "primary"], ["아니요", false, ""]].forEach(([label, yes, cls]) => {
+      const b = document.createElement("button"); b.textContent = label; b.className = cls;
+      b.onclick = () => { box.remove(); add("msg me", label); ask("/api/confirm", { session, yes }); };
+      box.appendChild(b);
+    });
+  }
+  if (res.kind === "choices") {
+    const box = add("opts", "");
+    res.choices.forEach(ch => {
+      const b = document.createElement("button"); b.textContent = `${ch.order_id} · ${ch.label}`;
+      b.onclick = () => { box.remove(); send(`${lastText} 주문번호 ${ch.order_id}`, `${ch.order_id} 주문이요`); };
+      box.appendChild(b);
+    });
+  }
+}
+
+async function ask(url, body) {
+  setBusy(true); const tip = add("typing", $("live").hidden ? "확인하고 있습니다. 10~20초쯤 걸립니다…" : "담당자에게 전달하고 있습니다…");
+  try { show(await post(url, body)); }
+  catch (e) { add("msg bot", "죄송합니다. 지금 응답을 드리지 못했습니다. 잠시 뒤 다시 시도해 주세요."); }
+  finally { tip.remove(); setBusy(false); }
+}
+
+let lastText = "";
+function send(text, shown) {
+  if (busy || !text.trim()) return;
+  lastText = text; add("msg me", shown || text);
+  ask("/api/chat", { session, customer_id: $("who").value, text });
+}
+
+$("fab").onclick = () => { $("fab").style.outline = ""; $("panel").classList.toggle("open"); if ($("panel").classList.contains("open")) $("t").focus(); };
+$("close").onclick = () => $("panel").classList.remove("open");
+$("f").onsubmit = e => { e.preventDefault(); const v = $("t").value; $("t").value = ""; send(v); };
+$("t").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("f").requestSubmit(); } };
+EX.forEach(x => { const b = document.createElement("button"); b.type = "button"; b.textContent = x; b.onclick = () => send(x); $("examples").appendChild(b); });
+
+async function loadHistory() {  // 채팅창을 열면 지난 대화를 이어서 보여 준다
+  const rows = await (await fetch(`/api/history?customer_id=${$("who").value}`)).json();
+  if (!rows.length) return;
+  add("sys", "지난 대화");
+  rows.forEach(m => {
+    if (m.sender === "customer") add("msg me", m.text);
+    else if (m.sender === "staff") { add("meta", `담당자 ${m.sender_name}`); add("msg staff", m.text); }
+    else if (m.sender === "system") add("sys", m.text);
+    else add("msg bot", m.text);
+  });
+}
+
+// 담당자의 답과 상담 종료 안내를 몇 초마다 가져와 채팅창에 이어 붙인다
+let lastMsg = null;
+async function poll() {
+  try {
+    const who = $("who").value; if (!who) return;
+    const r = await (await fetch(`/api/updates?customer_id=${who}` + (lastMsg === null ? "" : `&after=${lastMsg}`))).json();
+    if (lastMsg !== null) r.messages.forEach(x => {
+      if (x.sender === "staff") { add("meta", `담당자 ${x.sender_name}`); add("msg staff", x.text); }
+      else add("sys", x.text);
+      if (!$("panel").classList.contains("open")) $("fab").style.outline = "3px solid #1e84df";
+    });
+    lastMsg = r.last;
+    $("live").hidden = !r.live; if (r.live) $("live").textContent = `담당자 ${r.assignee || ""}님과 연결되어 있습니다`;
+  } catch (e) {}
+}
+setInterval(poll, 3000);
+
+fetch("/api/customers").then(r => r.json()).then(list => {
+  customers = list;
+  list.forEach(c => { const o = document.createElement("option"); o.value = c.customer_id; o.textContent = `${c.name} · ${c.orders[0].products} (${c.orders[0].status})`; $("who").appendChild(o); });
+  $("who").onchange = async () => { lastMsg = null; renderOrders(); await loadHistory(); poll(); };
+  renderOrders(); loadHistory().then(poll);
+});
+</script>
+</body>
+</html>

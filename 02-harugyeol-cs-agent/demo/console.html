@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko" data-page="console">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>하루결 CS 콘솔 (가상 실습)</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  /* 화면 구성: 공개된 CS·VOC 이슈관리 화면 예시들을 참고 */
+  :root { --ink:#212225; --sub:#5a5c63; --muted:#8b8f99; --line:#e4e7eb; --bg:#f2f6fa; --card:#fff; --blue:#1e84df; --blue-ink:#0b63b5; --blue-soft:#e0efff;
+          --side:#1f2430; --side-ink:#c7ccd6; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Pretendard','Malgun Gothic',sans-serif; color:var(--ink); background:var(--bg); font-size:14px; line-height:1.5; }
+  button, input, select, textarea { font:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .app { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
+  aside { background:var(--side); color:var(--side-ink); padding:18px 12px; position:sticky; top:0; height:100vh; }
+  .logo { display:flex; align-items:center; gap:10px; color:#fff; font-weight:800; font-size:16px; padding:0 8px 20px; }
+  .logo img { width:28px; height:28px; background:#fff; border-radius:50%; padding:3px; }
+  nav a { display:flex; justify-content:space-between; align-items:center; color:var(--side-ink); text-decoration:none; padding:10px 12px; border-radius:8px; margin-bottom:2px; }
+  nav a.on { background:var(--blue); color:#fff; font-weight:700; }
+  nav a:hover:not(.on) { background:#2c3342; }
+  nav .cnt { background:#ef4444; color:#fff; border-radius:999px; font-size:11px; padding:0 7px; font-weight:700; }
+  .side-note { font-size:11px; color:#8d94a3; padding:16px 8px 0; line-height:1.5; }
+  main { padding:20px 28px 40px; min-width:0; }
+  .top { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+  h1 { font-size:20px; font-weight:800; letter-spacing:-0.02em; }
+  .me { display:flex; align-items:center; gap:8px; color:var(--sub); }
+  .me select { padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card h2 { font-size:15px; font-weight:700; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px; }
+  .kpi .l { color:var(--sub); font-size:13px; }
+  .kpi .v { font-size:26px; font-weight:800; margin-top:2px; }
+  .kpi .v small { font-size:14px; font-weight:600; margin-left:2px; }
+  .kpi .s { color:var(--muted); font-size:12px; }
+  .row2 { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:14px; margin-top:14px; }
+  .row-mini { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:14px; }
+  .mini { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .mini .l { color:var(--sub); font-size:12px; } .mini .v { font-weight:800; font-size:17px; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12px; color:var(--sub); font-weight:600; padding:9px 10px; background:#f7f9fb; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#f7fbff; }
+  td.t { max-width:360px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .num { font-variant-numeric:tabular-nums; }
+  .chip { display:inline-block; font-size:12px; font-weight:700; padding:2px 9px; border-radius:6px; white-space:nowrap; }
+  .st-대기 { background:#fef3c7; color:#92400e; } .st-처리중 { background:var(--blue-soft); color:var(--blue-ink); } .st-처리완료 { background:#dcfce7; color:#166534; }
+  .pr-긴급 { background:#fee2e2; color:#b91c1c; } .pr-높음 { background:#ffedd5; color:#9a3412; } .pr-보통 { background:#eef1f5; color:#475569; }
+  .kind { background:var(--blue-soft); color:var(--blue-ink); }
+  .late { color:#b91c1c; font-weight:700; }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .filters input, .filters select { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .btn { padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; font-weight:600; }
+  .btn.p { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .btn.s { padding:6px 10px; font-size:13px; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .pager { display:flex; gap:6px; justify-content:center; margin-top:12px; }
+  .pager button { min-width:34px; height:34px; border:1px solid var(--line); background:#fff; border-radius:6px; }
+  .pager button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .bars .b { display:grid; grid-template-columns:96px 1fr 78px; align-items:center; gap:10px; margin:7px 0; font-size:13px; }
+  .bars .track { height:12px; background:#eef1f5; border-radius:4px; overflow:hidden; }
+  .bars .fill { height:100%; background:var(--blue); border-radius:0 4px 4px 0; }
+  .bars .val { color:var(--sub); text-align:right; font-variant-numeric:tabular-nums; }
+  .ai-bars { display:grid; grid-template-columns:1fr 1fr; column-gap:32px; }
+  .ai-bars .b { grid-template-columns:96px 1fr 120px; white-space:nowrap; }
+  .tip { position:fixed; pointer-events:none; background:var(--ink); color:#fff; font-size:12px; padding:6px 9px; border-radius:6px; display:none; z-index:50; }
+  .urgent-list .it { display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  .urgent-list .it:last-child { border-bottom:0; }
+  .muted { color:var(--muted); font-size:12px; }
+  .sub { color:var(--sub); }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:14px 0 10px; }
+  .tabs button { background:none; border:0; padding:8px 14px; color:var(--sub); font-weight:600; border-bottom:2px solid transparent; }
+  .tabs button.on { color:var(--blue-ink); border-bottom-color:var(--blue); }
+  .kv { display:grid; grid-template-columns:110px 1fr 110px 1fr; gap:8px 12px; }
+  .kv .k { color:var(--sub); font-size:13px; }
+  .box { background:#f7f9fb; border-radius:8px; padding:10px 12px; margin:6px 0; }
+  .lbl { display:inline-block; min-width:118px; color:var(--sub); font-weight:700; font-size:12.5px; }
+  .line { margin:4px 0; }
+  .wcard { margin-bottom:12px; }
+  .wcard .head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; }
+  .quote { background:var(--bg); border-radius:8px; padding:8px 12px; margin:6px 0 8px; }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--blue-ink); font-weight:600; padding:4px 0; }
+  textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:10px; resize:vertical; }
+  .wms { border:1px dashed #b9c4d1; border-radius:8px; padding:10px 12px; margin:6px 0 10px; }
+  .notice { background:#fff; border-left:4px solid var(--blue); padding:8px 12px; color:var(--sub); margin-bottom:12px; border-radius:0 8px 8px 0; }
+  pre { white-space:pre-wrap; font-size:12px; background:#f7f9fb; padding:8px; border-radius:6px; }
+  /* 상담 채팅 */
+  .chat { display:grid; grid-template-columns:300px 1fr 320px; gap:0; height:calc(100vh - 110px); background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .clist { border-right:1px solid var(--line); overflow-y:auto; }
+  .clist .ftab { display:flex; gap:4px; padding:10px; border-bottom:1px solid var(--line); position:sticky; top:0; background:#fff; }
+  .clist .ftab button { flex:1; padding:6px; border:1px solid var(--line); background:#fff; border-radius:6px; font-size:13px; }
+  .clist .ftab button.on { background:var(--blue-soft); color:var(--blue-ink); border-color:var(--blue-soft); font-weight:700; }
+  .citem { padding:11px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .citem.on { background:#f2f8ff; }
+  .citem .n { font-weight:700; display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .citem .p { color:var(--sub); font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .cmain { display:flex; flex-direction:column; min-width:0; background:var(--bg); }
+  .chead { background:#fff; padding:12px 16px; border-bottom:1px solid var(--line); }
+  .cmsgs { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; }
+  .m { max-width:70%; padding:9px 12px; border-radius:14px; white-space:pre-wrap; word-break:keep-all; }
+  .m .who { font-size:11px; font-weight:700; margin-bottom:2px; opacity:.85; }
+  .m .at { font-size:10.5px; opacity:.7; margin-top:3px; text-align:right; }
+  .m.customer { background:#fff; border:1px solid var(--line); align-self:flex-start; border-top-left-radius:4px; }
+  .m.ai { background:var(--blue-soft); color:#0a3d6e; align-self:flex-end; border-top-right-radius:4px; }
+  .m.staff { background:var(--blue); color:#fff; align-self:flex-end; border-top-right-radius:4px; }
+  .m.system { align-self:center; background:none; color:var(--muted); font-size:12px; padding:2px; }
+  .handbar { background:#fff8e6; border-bottom:1px solid #f3e3b5; padding:10px 16px; font-size:13px; }
+  .cinput { background:#fff; border-top:1px solid var(--line); padding:10px; display:flex; gap:8px; align-items:flex-end; }
+  .cinput textarea { height:64px; }
+  .cside { border-left:1px solid var(--line); overflow-y:auto; padding:14px; }
+  .cside h3 { font-size:14px; margin:4px 0 8px; }
+  .order { border:1px solid var(--line); border-radius:8px; padding:9px 10px; margin-bottom:8px; font-size:13px; }
+  .empty { color:var(--muted); padding:30px; text-align:center; }
+</style>
+</head>
+<body>
+<div id="demo-bar"><b>정적 데모</b> AI 는 동작하지 않습니다. 2026-12-13 22:05 에 떠 둔 기록이며, 눌러도 저장되지 않습니다. 모든 데이터는 합성입니다. <a href="index.html">고객 사이트 보기</a> · <a href="https://github.com/ctm-sh/fde-practice">저장소</a></div>
+<div id="demo-toast" role="status"></div>
+<style>#demo-bar{background:#212225;color:#fff;font-size:13px;line-height:1.5;padding:8px 20px;text-align:center}#demo-bar a{color:#9cc6f0}#demo-bar b{margin-right:6px}
+#demo-toast{display:none;position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#212225;color:#fff;font-size:14px;padding:10px 18px;border-radius:10px;z-index:99}</style>
+
+<div class="app">
+  <aside>
+    <div class="logo"><img src="icon.svg" alt="">하루결 CS 콘솔</div>
+    <nav id="nav">
+      <a href="#dashboard" data-p="dashboard">대시보드</a>
+      <a href="#issues" data-p="issues">이슈 관리</a>
+      <a href="#chat" data-p="chat">상담 채팅 <span class="cnt" id="cntChat" hidden></span></a>
+      <a href="#work" data-p="work">내 업무 <span class="cnt" id="cntWork" hidden></span></a>
+      <a href="#review" data-p="review">넘긴 문의 검토</a>
+      <a href="#settings" data-p="settings">설정</a>
+    </nav>
+    <div class="side-note">가상 고객사 실습용 프로토타입입니다. 고객·주문·문의는 모두 합성 데이터입니다.<br><br><a href="index.html" target="_blank" style="color:#9cc6f0">고객 사이트 열기</a></div>
+  </aside>
+  <main>
+    <div class="top"><h1 id="title"></h1><label class="me">로그인한 직원 <select id="me" aria-label="로그인한 직원"></select></label></div>
+    <div id="view"></div>
+  </main>
+</div>
+<div class="tip" id="tip"></div>
+<script src="demo-data.js"></script>
+<script src="demo-shim.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = async (path, opt) => { const r = await fetch(path, opt); if (!r.ok) throw new Error((await r.text()) || r.status); return r.json(); };
+const post = (path, body) => api(path, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+const chip = (cls, text) => `<span class="chip ${cls}">${esc(text)}</span>`;
+const pct = v => v == null ? "기록 없음" : Math.round(v * 100) + "%";
+let ME = localStorage.getItem("me") || "배민지", STAFF = [], timers = [];
+const stop = () => { timers.forEach(clearInterval); timers = []; };
+const tip = $("#tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block"; tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
+function hideTip() { tip.style.display = "none"; }
+
+// ------------------------------------------------------------------ 대시보드
+async function dashboard() {
+  const d = await api("/api/console/dashboard");
+  const k = d.kpi, diff = k.today - k.yesterday;
+  const typeMax = Math.max(...d.by_type.map(t => t.n), 1);
+  $("#view").innerHTML = `
+  <div class="grid4">
+    <div class="card kpi"><div class="l">전체 이슈</div><div class="v num">${k.total}<small>건</small></div><div class="s">AI 가 끝낸 건 ${k.ai_solved}건</div></div>
+    <div class="card kpi"><div class="l">진행 중 (대기 + 처리중)</div><div class="v num">${k.open}<small>건</small></div><div class="s">대기 ${k.waiting} · 처리중 ${k.doing}</div></div>
+    <div class="card kpi"><div class="l">완료</div><div class="v num">${k.done}<small>건</small></div><div class="s">${k.total ? Math.round(k.done / k.total * 100) : 0}%</div></div>
+    <div class="card kpi"><div class="l">오늘 신규</div><div class="v num">${k.today}<small>건</small></div><div class="s">전일 ${k.yesterday}건 대비 ${diff >= 0 ? "+" : ""}${diff}</div></div>
+  </div>
+  <div class="row-mini">
+    <div class="mini"><div class="l">AI 처리율</div><div class="v">${pct(d.metrics.ai_rate)}</div></div>
+    <div class="mini"><div class="l">첫 응답 시간 (평균, 담당자 응답 포함)</div><div class="v">${d.metrics.first_response_sec >= 60 ? Math.round(d.metrics.first_response_sec / 60) + "분" : d.metrics.first_response_sec + "초"}</div></div>
+    <div class="mini"><div class="l">재문의율</div><div class="v">${pct(d.metrics.reinquiry)}</div></div>
+    <div class="mini"><div class="l">초안 수정률</div><div class="v">${pct(d.metrics.edit_rate)}</div></div>
+    <div class="mini"><div class="l">기한 안 처리율</div><div class="v">${pct(d.metrics.on_time)}</div></div>
+  </div>
+  <div class="card"><h2>이슈 현황 <a class="btn s" href="#issues">전체 보기</a></h2>${issueTable(d.recent, false)}</div>
+  <div class="row2">
+    <div class="card"><h2>이슈 유형별 현황</h2><div class="bars">${d.by_type.map(t => `
+      <div class="b" data-tip="${esc(t.title)}: ${t.n}건 (${Math.round(t.n / k.total * 100)}%)"><span>${esc(t.title)}</span>
+      <div class="track"><div class="fill" style="width:${t.n / typeMax * 100}%"></div></div><span class="val">${t.n}건 · ${Math.round(t.n / k.total * 100)}%</span></div>`).join("")}</div></div>
+    <div class="card"><h2>이슈 추이 (최근 7일, 일별 접수)</h2>${lineChart(d.daily)}</div>
+    <div class="card"><h2>우선 처리 이슈 <a class="btn s" href="#work">내 업무</a></h2><div class="urgent-list">${d.urgent.length ? d.urgent.map(u => `
+      <div class="it" data-go="#issue/${u.issue_id}"><div><div>${chip("pr-" + u.priority, u.priority)} <b>${esc(u.type_title)}</b></div>
+      <div class="muted">${esc(u.title.slice(0, 34))}</div></div><div style="text-align:right"><div class="${u.late ? "late" : "sub"}" style="font-size:12px">${esc(u.time_left)}</div>
+      <div class="muted">${esc(u.assignee)}</div></div></div>`).join("") : '<div class="empty">진행 중인 이슈가 없습니다</div>'}</div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>유형별 AI 대응률 <span class="muted" style="font-weight:400">사람에게 넘기지 않고 AI 가 끝낸 비율 · AI 초안을 사람이 승인한 건은 사람 처리로 셉니다</span></h2>
+    <div class="bars ai-bars">${d.ai_by_type.map(t => { const r = Math.round(t.ai / t.n * 100); return `
+      <div class="b" data-tip="${esc(t.title)}: ${t.n}건 중 AI 가 끝낸 건 ${t.ai}건 (${r}%), 사람이 처리 ${t.n - t.ai}건"><span>${esc(t.title)}</span>
+      <div class="track"><div class="fill" style="width:${r}%"></div></div><span class="val">${r}% · ${t.ai}/${t.n}건</span></div>`; }).join("")}</div></div>
+  <div class="card" style="margin-top:14px"><h2>담당자 현황</h2><table><thead><tr><th>담당자</th><th>역할</th><th>대기</th><th>처리중</th><th>처리완료</th><th>가장 오래된 진행 건 경과</th></tr></thead><tbody>
+    ${d.staff.map(s => `<tr><td><b>${esc(s.name)}</b></td><td class="sub">${esc(s.role)}</td><td>${s["대기"] ? chip("st-대기", s["대기"]) : 0}</td>
+      <td>${s["처리중"] ? chip("st-처리중", s["처리중"]) : 0}</td><td class="num">${s["처리완료"]}</td><td class="num">${esc(s.oldest)}</td></tr>`).join("")}</tbody></table></div>`;
+  bindCommon();
+}
+
+function lineChart(pts) {
+  const W = 380, H = 190, L = 30, R = 12, T = 12, B = 26, max = Math.max(...pts.map(p => p.n), 4);
+  const top = Math.ceil(max / 4) * 4, x = i => L + i * (W - L - R) / (pts.length - 1), y = v => T + (H - T - B) * (1 - v / top);
+  const grid = [0, top / 2, top].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e7eb"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#8b8f99">${v}</text>`).join("");
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.n)}`).join(" ");
+  const step = (W - L - R) / (pts.length - 1);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="최근 7일 일별 이슈 접수 수">${grid}
+    <path d="${path}" fill="none" stroke="#1e84df" stroke-width="2"/>
+    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.n)}" r="4" fill="#1e84df" stroke="#fff" stroke-width="2"/>
+      <text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#8b8f99">${p.date.slice(5).replace("-", "/")}</text>
+      <rect x="${x(i) - step / 2}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent" data-tip="${p.date}: ${p.n}건"/>`).join("")}</svg>`;
+}
+
+function issueTable(rows, withCheck) {
+  if (!rows.length) return '<div class="empty">조건에 맞는 이슈가 없습니다</div>';
+  return `<table><thead><tr><th>이슈번호</th><th>접수일</th><th>고객명</th><th>유형</th><th>문의 내용</th><th>담당자</th><th>상태</th><th>우선순위</th><th>경과</th></tr></thead><tbody>
+  ${rows.map(r => `<tr class="click" data-go="#issue/${r.issue_id}"><td class="num">${r.issue_id}</td><td class="num">${r.created_at}</td><td>${esc(r.customer_name)}</td>
+  <td>${esc(r.type_title)}</td><td class="t" title="${esc(r.title)}">${esc(r.title)}</td><td>${esc(r.assignee)}</td><td>${chip("st-" + r.status, r.status)}</td>
+  <td>${chip("pr-" + r.priority, r.priority)}</td><td class="num">${esc(r.elapsed)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function bindCommon() {
+  document.querySelectorAll("[data-go]").forEach(el => el.onclick = () => location.hash = el.dataset.go);
+  document.querySelectorAll("[data-tip]").forEach(el => { el.onmousemove = e => showTip(e, esc(el.dataset.tip)); el.onmouseleave = hideTip; });
+}
+
+// ------------------------------------------------------------------ 이슈 관리
+let F = { q:"", status:"", assignee:"", priority:"", type:"", date_from:"", date_to:"", page:1 };
+async function issues() {
+  const qs = new URLSearchParams(F).toString();
+  const d = await api("/api/console/issues?" + qs);
+  const pages = Math.max(1, Math.ceil(d.total / d.size));
+  const opt = (name, list, label) => `<select data-f="${name}"><option value="">${label}</option>${list.map(v => `<option ${F[name] === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
+  $("#view").innerHTML = `<div class="card">
+    <div class="filters">
+      <input data-f="q" placeholder="키워드 검색 (문의 내용, 고객명, 이슈번호)" value="${esc(F.q)}" style="min-width:260px">
+      ${opt("status", ["대기", "처리중", "처리완료"], "전체 상태")}${opt("assignee", ["AI", ...STAFF.map(s => s.name)], "전체 담당자")}
+      ${opt("priority", ["긴급", "높음", "보통"], "전체 우선순위")}<select data-f="type"><option value="">전체 유형</option>${d.types.map(t => `<option value="${t}" ${F.type === t ? "selected" : ""}>${t}</option>`).join("")}</select>
+      <input type="date" data-f="date_from" value="${F.date_from}"> ~ <input type="date" data-f="date_to" value="${F.date_to}">
+      <button class="btn p" id="go">검색</button><button class="btn" id="reset">초기화</button>
+      <a class="btn" href="/api/console/issues.csv?${qs}">CSV 내보내기</a>
+    </div>
+    <div style="margin-bottom:8px"><b>전체 ${d.total.toLocaleString()}건</b></div>
+    ${issueTable(d.rows)}
+    <div class="pager">${pages > 1 ? Array.from({length: pages}, (_, i) => `<button class="${i + 1 === F.page ? "on" : ""}" data-page="${i + 1}">${i + 1}</button>`).join("") : ""}</div></div>`;
+  const read = () => document.querySelectorAll("[data-f]").forEach(el => F[el.dataset.f] = el.value);
+  $("#go").onclick = () => { read(); F.page = 1; issues(); };
+  document.querySelector("[data-f=q]").onkeydown = e => { if (e.key === "Enter") $("#go").click(); };
+  $("#reset").onclick = () => { F = { q:"", status:"", assignee:"", priority:"", type:"", date_from:"", date_to:"", page:1 }; issues(); };
+  document.querySelectorAll("[data-page]").forEach(b => b.onclick = () => { F.page = +b.dataset.page; issues(); });
+  bindCommon();
+}
+
+async function issueDetail(id) {
+  const d = await api("/api/console/issues/" + id), i = d.issue;
+  $("#title").textContent = "이슈 상세 · " + id;
+  $("#view").innerHTML = `<div class="card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:12px"><a class="btn s" href="#issues">목록으로</a>
+      <div style="display:flex;gap:8px;align-items:center">${i.status !== "처리완료" ? `<label class="sub">담당자 변경 <select id="asg">${STAFF.map(s => `<option ${s.name === i.assignee ? "selected" : ""}>${s.name}</option>`).join("")}</select></label><button class="btn s" id="asgGo">변경</button>` : ""}
+      <a class="btn s p" href="#chat/${i.customer_id}">고객과 채팅</a></div></div>
+    <div class="kv">
+      <span class="k">이슈번호</span><span class="num">${i.issue_id}</span><span class="k">상태</span><span>${chip("st-" + i.status, i.status)}</span>
+      <span class="k">고객</span><span>${esc(i.customer_name)} <span class="muted">${i.customer_id}</span></span><span class="k">우선순위</span><span>${chip("pr-" + i.priority, i.priority)}</span>
+      <span class="k">유형</span><span>${esc(i.types.map(t => t).join(", "))}</span><span class="k">담당자</span><span>${esc(i.assignee)}</span>
+      <span class="k">접수</span><span class="num">${i.created_at} · ${esc(i.channel)}</span><span class="k">경과</span><span>${esc(i.elapsed)}</span>
+    </div>
+    <div class="tabs"><button class="on" data-tab="a">상세 내용</button><button data-tab="b">처리 이력 (${d.history.length})</button></div>
+    <div id="tab-a">
+      <div class="box"><span class="lbl">고객 문의</span>${esc(i.title)}</div>
+      ${d.requests.map(r => `<div class="box"><div class="line"><span class="lbl">AI 판단</span>${esc(r.inquiry_type)} · ${esc(r.route)} · 긴급도 ${esc(r.urgency)} <span class="muted">규칙 ${r.rule_id}</span></div>
+        <div class="line"><span class="lbl">이유</span>${esc(r.why)}</div>${r.todo ? `<div class="line"><span class="lbl">사람이 할 일</span>${esc(r.todo)}</div>` : ""}
+        <details><summary>AI 가 확인한 사실</summary><pre>${esc(JSON.stringify(r.facts, null, 2))}</pre></details></div>`).join("")}
+      <h2 style="font-size:14px;margin:12px 0 6px">대화</h2>${d.messages.map(m => `<div class="line"><span class="lbl">${{customer:"고객", ai:"AI", staff: m.sender_name, system:"안내"}[m.sender]}</span>${esc(m.text)} <span class="muted">${m.at.slice(5, 16)}</span></div>`).join("")}
+    </div>
+    <div id="tab-b" hidden><table><thead><tr><th>일시</th><th>작성자</th><th>구분</th><th>내용</th></tr></thead><tbody>
+      ${d.history.map(e => `<tr><td class="num">${e.at.slice(0, 16)}</td><td>${esc(e.who)}</td><td>${esc(e.kind)}</td><td>${esc(e.text)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
+    $("#tab-a").hidden = b.dataset.tab !== "a"; $("#tab-b").hidden = b.dataset.tab !== "b"; });
+  if ($("#asgGo")) $("#asgGo").onclick = async () => { await post(`/api/console/issues/${id}/assign`, { assignee: $("#asg").value, me: ME }); issueDetail(id); };
+}
+
+// ------------------------------------------------------------------ 상담 채팅
+let CHAT = { cid: null, last: 0, filter: "wait" };
+async function chat(cid) {
+  CHAT.cid = cid || CHAT.cid; CHAT.last = 0;
+  $("#view").innerHTML = `<div class="chat"><div class="clist" id="clist"></div><div class="cmain" id="cmain"><div class="empty">왼쪽에서 대화를 고르세요</div></div><div class="cside" id="cside"></div></div>`;
+  await chatList();
+  if (CHAT.cid) await chatOpen(CHAT.cid);
+  timers.push(setInterval(chatList, 5000), setInterval(() => CHAT.cid && chatPoll(), 3000));
+}
+async function chatList() {
+  const rows = await api("/api/console/chats");
+  const n = rows.filter(r => r.waiting).length;
+  const show = CHAT.filter === "wait" ? rows.filter(r => r.waiting) : rows;
+  const el = $("#clist"); if (!el) return;
+  el.innerHTML = `<div class="ftab"><button class="${CHAT.filter === "wait" ? "on" : ""}" data-cf="wait">담당자 대기 ${n}</button><button class="${CHAT.filter === "all" ? "on" : ""}" data-cf="all">전체 ${rows.length}</button></div>
+  ${show.length ? show.map(r => `<div class="citem ${r.customer_id === CHAT.cid ? "on" : ""}" data-cid="${r.customer_id}"><div class="n"><span>${esc(r.name || r.customer_id)}</span>
+    ${r.waiting ? chip("pr-" + r.urgency, "대기 · " + (r.assignee || "")) : `<span class="muted">${r.last_at.slice(5, 16)}</span>`}</div>
+    <div class="p">${r.last_sender === "customer" ? "" : r.last_sender === "staff" ? "담당자: " : r.last_sender === "ai" ? "AI: " : ""}${esc(r.last_text)}</div></div>`).join("") : '<div class="empty">담당자를 기다리는 대화가 없습니다</div>'}`;
+  el.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { CHAT.filter = b.dataset.cf; chatList(); });
+  el.querySelectorAll("[data-cid]").forEach(c => c.onclick = () => { location.hash = "#chat/" + c.dataset.cid; });
+}
+function bubble(m) {
+  const who = { customer: "고객", ai: "AI 상담원", staff: "담당자 " + (m.sender_name || ""), system: "" }[m.sender];
+  return `<div class="m ${m.sender}">${who ? `<div class="who">${esc(who)}</div>` : ""}${esc(m.text)}<div class="at">${m.at.slice(5, 16)}</div></div>`;
+}
+async function chatOpen(cid) {
+  const d = await api(`/api/console/chats/${cid}`);
+  const c = d.customer, live = d.live;
+  CHAT.last = d.messages.length ? d.messages[d.messages.length - 1].msg_id : 0;
+  $("#cmain").innerHTML = `<div class="chead"><b>${esc(c.name || cid)}</b> <span class="muted">${cid}</span>
+      ${live ? " " + chip("pr-" + live.urgency, "긴급도 " + live.urgency) + " " + chip("kind", live.kind) + ` <span class="muted">담당 ${esc(live.assignee)} · 처리 기한 ${esc(live.time_left)}</span>` : ' <span class="muted">· 열린 업무 없음 (AI 가 응대 중)</span>'}</div>
+    ${live ? `<div class="handbar"><div><b>왜 넘어왔나</b> ${esc(live.why)}</div><div><b>할 일</b> ${esc(live.todo)}</div></div>` : ""}
+    <div class="cmsgs" id="msgs">${d.messages.map(bubble).join("")}</div>
+    <div class="cinput"><textarea id="ctext" placeholder="${live ? "고객에게 바로 답합니다 (Enter 보내기, Shift+Enter 줄바꿈)" : "AI 가 응대 중인 대화입니다. 직접 답하면 고객 채팅창에 바로 보입니다"}">${live && live.draft ? esc(live.draft) : ""}</textarea>
+      <div style="display:flex;flex-direction:column;gap:6px"><button class="btn p" id="csend">보내기</button>${live ? '<button class="btn" id="cclose" style="white-space:nowrap">상담 종료</button>' : ""}</div></div>`;
+  $("#cside").innerHTML = `<h3>고객 정보</h3><div class="box">${esc(c.name || "")} · ${esc(c.phone || "")}<br><span class="muted">${cid}</span></div>
+    <h3 style="margin-top:12px">주문 정보</h3>${d.orders.map(o => `<div class="order"><div style="display:flex;justify-content:space-between"><b class="num">${o.order_id}</b>${chip(o.status === "상품준비중" ? "st-대기" : "st-처리중", o.status)}</div>
+      <div>${esc(o.products)}</div><div class="muted">${o.ordered_at} · ${esc(o.channel)} · ${(o.paid_amount || 0).toLocaleString()}원${o.recipient_name !== o.orderer_name ? " · 선물 (받는 분 " + esc(o.recipient_name) + ")" : ""}</div>
+      ${o.status === "상품준비중" && live ? wmsBox({ order: o.order_id, request_id: live.request_id, key: "c" + o.order_id, inquiry_type: "취소" }) : ""}</div>`).join("") || '<div class="muted">주문 없음</div>'}`;
+  const box = $("#msgs"); box.scrollTop = 1e9;
+  const send = async () => { const t = $("#ctext").value.trim(); if (!t) return; $("#ctext").value = ""; await post(`/api/console/chats/${cid}/send`, { me: ME, text: t }); chatPoll(); chatList(); };
+  $("#csend").onclick = send;
+  $("#ctext").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+  if ($("#cclose")) $("#cclose").onclick = async () => { await post(`/api/console/chats/${cid}/close`, { me: ME }); chatOpen(cid); chatList(); badges(); };
+  bindWms();
+}
+async function chatPoll() {
+  const d = await api(`/api/console/chats/${CHAT.cid}?after=${CHAT.last}`);
+  if (!d.messages.length || !$("#msgs")) return;
+  CHAT.last = d.messages[d.messages.length - 1].msg_id;
+  $("#msgs").insertAdjacentHTML("beforeend", d.messages.map(bubble).join("")); $("#msgs").scrollTop = 1e9;
+}
+
+// ------------------------------------------------------------------ 물류센터 도구 (내 업무와 상담 채팅에서 같이 쓴다)
+const WMS = {};
+function wmsBox(o) {
+  return `<div class="wms" data-wms="${o.key}" data-order="${o.order}" data-req="${o.request_id || ""}" data-type="${o.inquiry_type}" data-addr="${esc(o.address || "")}"
+    data-fill="${o.fill || ""}"><b>물류센터</b> <span class="muted">주문 ${o.order}</span><div class="wbody"><button class="btn s" data-w="status">출고 상태 확인</button></div></div>`;
+}
+function bindWms() { document.querySelectorAll("[data-wms]").forEach(renderWms); }
+function renderWms(el) {
+  const s = WMS[el.dataset.wms], b = el.querySelector(".wbody"), type = el.dataset.type;
+  if (!s) { b.innerHTML = '<button class="btn s" data-w="status">출고 상태 확인</button> <span class="muted">주문의 실제 출고 상태를 물류센터에 조회합니다</span>'; }
+  else if (s.error) { b.innerHTML = `<div class="late">${esc(s.error)}</div><button class="btn s" data-w="status">다시 확인</button>`; }
+  else {
+    const held = s.hold_status === "보류됨", ws = s.work_status;
+    let act = "";
+    if (s.done) act = `<div class="sub">${esc(s.done)}</div>`;
+    else if (type === "주문변경") act = (ws === "대기" || ws === "피킹") && el.dataset.addr ? `<button class="btn s p" data-w="address">주소를 '${esc(el.dataset.addr)}'(으)로 변경</button>` : `<div class="muted">이미 포장되어 주소를 바꿀 수 없습니다. 택배사 배송지 변경이나 수령 후 재배송을 안내합니다.</div>`;
+    else if (ws === "집화") act = '<button class="btn s" data-w="free_return">무료 반품 접수</button>';
+    else if (!held) act = `<button class="btn s" data-w="hold">${ws === "포장완료" || ws === "송장출력" ? "출고 보류 요청" : "출고 보류 (취소 준비)"}</button>`;
+    else act = `<label class="sub"><input type="checkbox" class="wsure"> 고객이 취소를 원하는 것을 확인했습니다</label> <button class="btn s p" data-w="cancel">취소 실행</button>`;
+    b.innerHTML = `<div class="line">${esc(s.plain || ws)} ${held ? "<b>출고 보류됨.</b>" : ""} <span class="muted">${esc(held ? "취소할 수 있습니다." : s.next || "")}</span></div>${act}`;
+  }
+  b.querySelectorAll("[data-w]").forEach(btn => btn.onclick = () => wmsDo(el, btn.dataset.w));
+}
+async function wmsDo(el, action) {
+  if (action === "cancel" && !el.querySelector(".wsure").checked) { alertBox(el, "확인 체크를 먼저 해 주세요"); return; }
+  const key = el.dataset.wms, oid = el.dataset.order;
+  const r = await post("/api/console/wms", { me: ME, order_id: oid, action, request_id: el.dataset.req || null, address: el.dataset.addr || null });
+  const fill = t => { const ta = document.getElementById(el.dataset.fill || "ctext"); if (ta) ta.value = t; };
+  if (!r.ok) { WMS[key] = { error: (r.result.detail && r.result.detail.message) || "물류센터가 응답하지 않습니다. 잠시 뒤 다시 시도합니다." }; }
+  else if (action === "status") WMS[key] = r.result;
+  else if (action === "hold") WMS[key] = r.result.result === "held" ? { ...WMS[key], hold_status: "보류됨" } : { ...WMS[key], work_status: "집화", plain: "이미 택배사가 가져갔습니다 (출고됨).", next: "받은 뒤 무료 반품을 안내합니다." };
+  else if (action === "cancel") { WMS[key] = { ...WMS[key], done: "취소를 실행했습니다. 답변 칸에 안내 문장을 채웠습니다." }; fill(`안녕하세요, 하루결입니다. 주문 ${oid}의 취소가 완료되었습니다. 환불은 결제 수단에 따라 진행됩니다. 감사합니다.`); }
+  else if (action === "free_return") { WMS[key] = { ...WMS[key], done: `무료 반품을 접수했습니다 (${r.result.return_id}). 답변 칸에 안내 문장을 채웠습니다.` }; fill("안녕하세요, 하루결입니다. 죄송합니다. 취소를 요청하셨지만 상품이 이미 출고되어 출고를 멈추지 못했습니다. 받으신 뒤 저희가 무료로 회수하고, 회수가 확인되면 환불해 드리겠습니다."); }
+  else if (action === "address") { WMS[key] = { ...WMS[key], done: "주소를 바꿨습니다. 답변 칸에 안내 문장을 채웠습니다." }; fill(`안녕하세요, 하루결입니다. 주문 ${oid}의 배송지를 ${el.dataset.addr}(으)로 변경했습니다. 감사합니다.`); }
+  renderWms(el);
+}
+function alertBox(el, t) { const d = document.createElement("div"); d.className = "late"; d.textContent = t; el.appendChild(d); setTimeout(() => d.remove(), 2500); }
+
+// ------------------------------------------------------------------ 내 업무
+let SCOPE = "mine";
+async function work() {
+  const items = await api(`/api/console/work?me=${encodeURIComponent(ME)}&scope=${SCOPE}`);
+  const role = (STAFF.find(s => s.name === ME) || {}).role;
+  const late = items.filter(h => h.late).length;
+  $("#view").innerHTML = `<div class="filters"><button class="btn ${SCOPE === "mine" ? "p" : ""}" data-scope="mine">나에게 배정된 건</button><button class="btn ${SCOPE === "role" ? "p" : ""}" data-scope="role">${esc(role)} 전체</button></div>
+  <div class="notice">처리할 건 ${items.length}건${late ? `, 그중 <b class="late">기한을 넘긴 건 ${late}건</b>` : ""}. 급한 순서(긴급도, 남은 시간)로 정렬됩니다.
+    <details><summary>카드 읽는 법</summary><div class="sub" style="margin-top:4px">긴급도 옆에 왜 그 등급인지와 처리 기한까지 남은 시간이 나옵니다. 오른쪽 꼬리표는 업무 종류입니다:
+    직접 답변 필요(AI 가 답하지 않고 넘김) / AI 초안 확인(AI 가 쓴 답을 승인) / 보류된 AI 답변(검사에 걸림) / 처리 알림(확인만).
+    "왜 넘어왔나 / 할 일"은 규칙마다 미리 써 둔 설명입니다. 고객과 대화하며 처리하려면 "고객과 채팅"을 누릅니다.</div></details></div>
+  ${items.length ? items.map(card).join("") : '<div class="card empty">처리할 건이 없습니다</div>'}`;
+  document.querySelectorAll("[data-scope]").forEach(b => b.onclick = () => { SCOPE = b.dataset.scope; work(); });
+  document.querySelectorAll("[data-send]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.send, t = document.getElementById("t" + id).value;
+    if (!t.trim()) return; await post(`/api/console/work/${id}/resolve`, { me: ME, text: t }); work(); badges(); });
+  document.querySelectorAll("[data-closeonly]").forEach(b => b.onclick = async () => { await post(`/api/console/work/${b.dataset.closeonly}/resolve`, { me: ME, close_only: true }); work(); badges(); });
+  bindWms(); bindCommon();
+}
+function card(h) {
+  const id = h.handoff_id;
+  return `<div class="card wcard"><div class="head"><div>${chip("pr-" + h.urgency, "긴급도 " + h.urgency)} <span class="muted">${esc(h.urgency_reason || "")}</span> ·
+    <span class="${h.late ? "late" : ""}" title="처리 기한 ${h.due_at.slice(0, 16)}">${h.late ? "처리 기한 " : "처리 기한까지 "}${esc(h.time_left)}</span></div>${chip("kind", h.kind_label)}</div>
+    <div style="font-weight:700;font-size:15px">${esc(h.type_title)}</div>
+    <div class="quote">고객: “${esc(h.text)}”</div>
+    <div class="line"><span class="lbl">왜 넘어왔나</span>${esc(h.why)}</div>
+    <div class="line"><span class="lbl">할 일</span>${esc(h.todo)}</div>
+    ${h.kind === "검사 실패" ? `<div class="line"><span class="lbl">검사에 걸린 곳</span>${esc(h.finding_text.join(", "))}</div>` : ""}
+    ${h.told_customer ? `<div class="line"><span class="lbl">고객이 이미 받은 안내</span><span class="sub">${esc(h.told_customer.slice(0, 150))}${h.told_customer.length > 150 ? "…" : ""}</span></div>` : ""}
+    <details ${h.kind !== "알림" ? "" : ""}><summary>처리하기</summary>
+      ${h.wms_tool ? wmsBox({ order: h.order, request_id: h.request_id, key: "w" + id, inquiry_type: h.inquiry_type, address: h.facts.new_address, fill: "t" + id }) : ""}
+      <div class="muted" style="margin:6px 0">${h.draft ? "AI 가 쓴 초안입니다. 고칠 곳이 있으면 고친 뒤 보냅니다." : "고객에게 보낼 답을 직접 씁니다. 보내면 고객 채팅창에 바로 보입니다."}</div>
+      <textarea id="t${id}" rows="6">${esc(h.draft || "")}</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn p" data-send="${id}">${h.draft ? "승인하고 보내기" : "답변 보내기"}</button>
+        <button class="btn" data-closeonly="${id}">${h.kind === "알림" ? "확인했습니다" : "고객 답변 없이 닫기"}</button>
+        <a class="btn" href="#chat/${h.customer_id}">고객과 채팅</a></div></details>
+    <details><summary>자세히</summary><div class="box">적용된 규칙 ${h.rule_id} · 담당 ${esc(h.assignee)} (${esc(h.to_role)}) · 고객 ${esc(h.customer_name || "")} (${h.customer_id}) · ${esc(h.channel)}<br>
+      접수 ${h.asked_at.slice(0, 16)} · 처리 기한 ${h.due_at.slice(0, 16)} · 주문 ${esc(h.order || "없음")} · <a href="#issue/${h.ticket_id}">이슈 ${h.ticket_id}</a></div>
+      <div class="muted">AI 가 확인한 사실</div><pre>${esc(JSON.stringify(h.facts, null, 2))}</pre>
+      <div class="muted">조회 기록</div><table><tbody>${h.lookups.map(l => `<tr><td class="num">${l.called_at.slice(5, 16)}</td><td>${esc(l.called_by)}</td><td>${esc(l.api_name)}</td><td>${l.ok ? "성공" : "실패"}</td></tr>`).join("")}</tbody></table></details></div>`;
+}
+
+// ------------------------------------------------------------------ 넘긴 문의 검토
+async function review() {
+  const d = await api("/api/console/gaps");
+  const stats = Object.entries(d.by_reason).sort((a, b) => b[1] - a[1]);
+  const OPTS = ["미검토", "매뉴얼 추가", "템플릿 추가", "규칙 추가", "그대로 사람이 처리"];
+  $("#view").innerHTML = `<div class="notice">AI 가 답하지 못하고 사람에게 넘긴 문의입니다. 같은 이유가 반복되면 매뉴얼·템플릿·규칙에 추가할지 정합니다. 검토 담당: 윤서경 팀장.</div>
+   <div class="card" style="margin-bottom:14px"><h2>검토를 기다리는 건 (넘긴 이유별)</h2><div class="bars">${stats.map(([k, v]) => `<div class="b"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v / Math.max(...stats.map(s => s[1])) * 100}%"></div></div><span class="val">${v}건</span></div>`).join("") || '<div class="empty">검토할 건이 없습니다</div>'}</div></div>
+   <div class="card"><table><thead><tr><th>접수</th><th>넘긴 이유</th><th>유형</th><th>고객 문의</th><th>사람의 처리</th><th>검토 결과</th><th>메모</th><th></th></tr></thead><tbody>
+   ${d.rows.sort((a, b) => (a.review_status !== "미검토") - (b.review_status !== "미검토")).map(g => `<tr><td class="num">${g.created_at.slice(5, 16)}</td><td>${esc(g.reason_code)}</td><td>${esc(g.inquiry_type)}</td>
+     <td class="t" title="${esc(g.customer_text)}">${esc(g.customer_text)}</td><td class="t sub" title="${esc(g.human_resolution || "")}">${esc(g.human_resolution || "아직 처리 전")}</td>
+     <td><select data-gs="${g.gap_id}">${OPTS.map(o => `<option ${o === g.review_status ? "selected" : ""}>${o}</option>`).join("")}</select></td>
+     <td><input data-gn="${g.gap_id}" value="${esc(g.review_note || "")}" style="width:140px;padding:6px;border:1px solid var(--line);border-radius:6px"></td>
+     <td><button class="btn s" data-gsave="${g.gap_id}">저장</button></td></tr>`).join("")}</tbody></table></div>`;
+  document.querySelectorAll("[data-gsave]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.gsave; await post(`/api/console/gaps/${id}`, { me: ME, status: document.querySelector(`[data-gs="${id}"]`).value, note: document.querySelector(`[data-gn="${id}"]`).value });
+    b.textContent = "저장됨"; });
+}
+
+// ------------------------------------------------------------------ 설정
+async function settings() {
+  const d = await api("/api/console/settings");
+  const V = { photo_request: ["off", "on"], hold_after_packing: ["on", "off"], instant_cancel_paid: ["on", "off"], marketplace_mode: ["guide_only"] };
+  $("#view").innerHTML = `<div class="card" style="margin-bottom:14px"><h2>운영 방침 스위치</h2><div class="notice">스위치를 바꾸면 코드 수정 없이 다음 문의부터 처리 경로가 바뀝니다.</div>
+    <table><tbody>${d.settings.map(s => `<tr><td>${esc(s.note)}<div class="muted">${s.key}</div></td><td><select data-set="${s.key}">${V[s.key].map(v => `<option ${v === s.value ? "selected" : ""}>${v}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div>
+   <div class="card" style="margin-bottom:14px"><h2>긴급도 규칙</h2><table><thead><tr><th>규칙</th><th>등급</th><th>조건</th><th>목표 처리 시간</th></tr></thead><tbody>
+    ${d.urgency.map(u => `<tr><td>${u.rule_id}</td><td>${chip("pr-" + u.level, u.level)}</td><td>${esc(u.condition)}</td><td class="num">${u.target_minutes}분</td></tr>`).join("")}</tbody></table>
+    <div class="muted" style="margin-top:6px">규칙에 없는 급한 사정(안전 문제, 기한이 있는 사정)은 1차 범위에서 잡지 못합니다 (확장 범위).</div></div>
+   <div class="card" style="margin-bottom:14px"><h2>매뉴얼</h2><table><thead><tr><th>절</th><th>종류</th><th>제목</th><th>내용</th></tr></thead><tbody>
+    ${d.manual.map(m => `<tr><td>${m.section_id}</td><td>${esc(m.doc_kind)}</td><td>${esc(m.title)}</td><td class="sub">${esc(m.body)}</td></tr>`).join("")}</tbody></table></div>
+   <div class="card"><h2>답변 템플릿</h2><table><thead><tr><th>템플릿</th><th>상황</th><th>내용</th><th>판</th></tr></thead><tbody>
+    ${d.templates.map(t => `<tr><td>${t.template_id}</td><td>${esc(t.inquiry_type)} · ${esc(t.situation)}</td><td class="sub">${esc(t.body)}</td><td>${t.version}</td></tr>`).join("")}</tbody></table></div>`;
+  document.querySelectorAll("[data-set]").forEach(s => s.onchange = async () => { await post("/api/console/settings", { key: s.dataset.set, value: s.value }); });
+}
+
+// ------------------------------------------------------------------ 공통
+async function badges() {
+  try {
+    const [chats, items] = await Promise.all([api("/api/console/chats"), api(`/api/console/work?me=${encodeURIComponent(ME)}&scope=mine`)]);
+    const w = chats.filter(c => c.waiting).length;
+    $("#cntChat").hidden = !w; $("#cntChat").textContent = w; $("#cntWork").hidden = !items.length; $("#cntWork").textContent = items.length;
+  } catch (e) {}
+}
+const TITLES = { dashboard: "대시보드", issues: "이슈 관리", chat: "상담 채팅", work: "내 업무", review: "넘긴 문의 검토", settings: "설정" };
+async function route() {
+  stop(); hideTip();
+  const [p, arg] = (location.hash.slice(1) || "dashboard").split("/");
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.p === (p === "issue" ? "issues" : p)));
+  $("#title").textContent = TITLES[p] || "";
+  try {
+    if (p === "issue") await issueDetail(arg);
+    else if (p === "issues") await issues();
+    else if (p === "chat") await chat(arg);
+    else if (p === "work") await work();
+    else if (p === "review") await review();
+    else if (p === "settings") await settings();
+    else await dashboard();
+  } catch (e) { $("#view").innerHTML = `<div class="card late">화면을 불러오지 못했습니다: ${esc(e.message)}</div>`; }
+}
+(async () => {
+  STAFF = await api("/api/console/staff");
+  $("#me").innerHTML = STAFF.map(s => `<option value="${s.name}" ${s.name === ME ? "selected" : ""}>${s.name} (${s.role})</option>`).join("");
+  $("#me").onchange = () => { ME = $("#me").value; localStorage.setItem("me", ME); route(); badges(); };
+  window.onhashchange = route;
+  route(); badges(); setInterval(badges, 10000);
+})();
+</script>
+</body>
+</html>
