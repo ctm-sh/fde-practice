@@ -6,6 +6,7 @@
 
 실행: python tools/build_demo.py            기록한 대화를 다시 쓴다 (LLM 호출 없음)
       python tools/build_demo.py --record   챗봇 대화를 새로 기록한다 (LLM 호출 약 40회)
+      python tools/build_demo.py --pages    떠 둔 기록은 그대로 두고 화면만 다시 쓴다 (web/ 에서 화면을 새로 빌드한 뒤)
 """
 import json
 import os
@@ -19,7 +20,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 OUT, TALKS, PORT = ROOT / "demo", ROOT / "tools" / "talks.json", 8121
-REPO_URL = "https://github.com/ctm-sh/fde-practice"
 
 # 고객마다 화면에 띄울 예시 문의. 주문 상태가 달라 답의 경로도 다르다
 SCENARIOS = {
@@ -83,21 +83,18 @@ def snapshot(client):
     return snap
 
 
-BAR = """<div id="demo-bar"><b>정적 데모</b> AI 는 동작하지 않습니다. {what} 모든 데이터는 합성입니다. <a href="{other}">{other_label}</a> · <a href="{repo}">저장소</a></div>
-<div id="demo-toast" role="status"></div>
-<style>#demo-bar{{background:#212225;color:#fff;font-size:13px;line-height:1.5;padding:8px 20px;text-align:center}}#demo-bar a{{color:#9cc6f0}}#demo-bar b{{margin-right:6px}}
-#demo-toast{{display:none;position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#212225;color:#fff;font-size:14px;padding:10px 18px;border-radius:10px;z-index:99}}</style>
-"""
-
-
-def page(name, kind, what, other, label):
-    s = (ROOT / "app" / "static" / name).read_text(encoding="utf-8")
-    s = s.replace('<html lang="ko">', f'<html lang="ko" data-page="{kind}">', 1).replace("/static/icon.svg", "icon.svg")
-    s = s.replace('href="/" target="_blank"', 'href="index.html" target="_blank"')
-    s = s.replace("<body>", "<body>\n" + BAR.format(what=what, other=other, other_label=label, repo=REPO_URL), 1)
-    i = s.index("<script>")  # 화면 스크립트보다 먼저 불러온다
+def page(name):
+    s = (ROOT / "app" / "static" / name).read_text(encoding="utf-8").replace("/static/icon.svg", "icon.svg")
+    i = s.index("<script>")  # 화면 스크립트보다 먼저 불러온다. 데모 안내와 다른 화면 링크는 화면이 window.DEMO 를 보고 그린다
     s = s[:i] + '<script src="demo-data.js"></script>\n<script src="demo-shim.js"></script>\n' + s[i:]
     (OUT / name).write_text(s, encoding="utf-8", newline="\n")
+
+
+def pages():
+    shutil.copy(ROOT / "tools" / "demo_shim.js", OUT / "demo-shim.js")
+    shutil.copy(ROOT / "app" / "static" / "icon.svg", OUT / "icon.svg")
+    page("index.html")
+    page("console.html")
 
 
 def main():
@@ -132,12 +129,9 @@ def main():
     OUT.mkdir(exist_ok=True)
     data = json.dumps(snap, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     (OUT / "demo-data.js").write_text(f"window.DEMO={data};\n", encoding="utf-8", newline="\n")
-    shutil.copy(ROOT / "tools" / "demo_shim.js", OUT / "demo-shim.js")
-    shutil.copy(ROOT / "app" / "static" / "icon.svg", OUT / "icon.svg")
-    page("index.html", "customer", "오른쪽 아래 챗봇의 답은 실제 실행 때 기록한 것입니다.", "console.html", "직원 콘솔 보기")
-    page("console.html", "console", f"{snap['built_at']} 에 떠 둔 기록이며, 눌러도 저장되지 않습니다.", "index.html", "고객 사이트 보기")
+    pages()
     print("demo/ 작성:", {p.name: f"{p.stat().st_size // 1024}KB" for p in OUT.iterdir()}, "이슈", len(snap["issues"]), "물류 조회", len(snap["wms"]))
 
 
 if __name__ == "__main__":
-    main()
+    pages() if "--pages" in sys.argv else main()

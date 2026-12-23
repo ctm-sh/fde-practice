@@ -74,6 +74,8 @@ python -m venv .venv
 | 단위 시험 (AI 호출 없음) | `python -m pytest tests -q` |
 | 평가 100건 (AI 호출 약 170회) | `python -m eval.run_eval --model sonnet` |
 | 정적 데모 다시 만들기 | `python tools/build_demo.py` |
+| 기록은 두고 데모 화면만 바꾸기 | `python tools/build_demo.py --pages` |
+| 화면 고치기 (소스는 [`web/`](../web/README.md)) | `cd ../web && npm run build` |
 
 ## 폴더
 | 경로 | 내용 |

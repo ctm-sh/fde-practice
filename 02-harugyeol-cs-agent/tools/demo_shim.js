@@ -1,14 +1,10 @@
 /* 정적 데모용 어댑터. 서버 대신 demo-data.js 에 떠 둔 기록을 돌려준다.
-   화면 코드(app/static/*.html)는 실제 실행 때와 같은 파일이고, 이 스크립트가 fetch 만 가로챈다. */
+   화면 코드(app/static/*.html, 소스는 저장소의 web/)는 실제 실행 때와 같은 파일이고, 이 스크립트가 fetch 만 가로챈다. */
 (() => {
-  const D = window.DEMO, isConsole = document.documentElement.dataset.page === "console";
+  const D = window.DEMO;
   const json = (x, status = 200) => new Response(JSON.stringify(x), { status, headers: { "Content-Type": "application/json" } });
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let toastTimer;
-  function toast(t) {
-    const el = document.getElementById("demo-toast"); el.textContent = t; el.style.display = "block";
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = "none", 3200);
-  }
+  const toast = t => window.dispatchEvent(new CustomEvent("demo-toast", { detail: t }));   // 화면이 받아 토스트로 띄운다
   const BLOCK = "정적 데모에서는 저장되거나 전송되지 않습니다. 직접 실행하면 동작합니다.";
 
   function filterIssues(p) {  // app/console.py 의 _filter 와 같은 조건
@@ -27,6 +23,8 @@
     }
     if (s[0] === "work") return D.work[p.get("me") + "|" + p.get("scope")];
     if (s[0] === "chats" && s[1]) { const c = D.chat[s[1]]; return c && p.get("after") && +p.get("after") > 0 ? { ...c, messages: [] } : c; }
+    // 기한 지난 문의 수가 없는 예전 기록이면 기록한 시각을 기준으로 센다
+    if (s[0] === "dashboard") return { ...D.dashboard, kpi: { late: D.issues.filter(r => r.due_at && r.due_at < D.built_at).length, ...D.dashboard.kpi } };
     return D[s[0]];
   }
 
@@ -53,7 +51,7 @@
     if (r.connecting) {
       queue.push({ sender: "system", text: r.connecting });
       queue.push({ sender: "system", text: "실제 실행에서는 여기서부터 직원 콘솔의 담당자가 같은 창에 답합니다. 정적 데모는 여기까지입니다." });
-      setTimeout(() => window.poll(), 50);
+      setTimeout(() => window.poll?.(), 50);
     }
     return r;
   }
@@ -66,7 +64,7 @@
     if (opt.method === "POST") {
       if (path === "/api/console/wms" && body.action === "status" && D.wms[body.order_id]) return json({ ok: true, result: D.wms[body.order_id] });
       toast(BLOCK);
-      if (path === "/api/console/settings") setTimeout(() => window.route(), 0);  // 바꾼 스위치를 원래 값으로 되돌려 보여 준다
+      if (path === "/api/console/settings") setTimeout(() => window.route?.(), 0);  // 바꾼 스위치를 원래 값으로 되돌려 보여 준다
       return new Promise(() => {});   // 화면이 '저장됨'으로 바뀌지 않게 응답하지 않는다
     }
     const x = consoleGet(path, u.searchParams);
@@ -77,16 +75,4 @@
     const a = e.target.closest && e.target.closest('a[href^="/api/console/issues.csv"]');
     if (a) { e.preventDefault(); toast("CSV 내보내기는 직접 실행했을 때 동작합니다."); }
   }, true);
-
-  // 고객 화면: 예시 문의를 고객마다 실제로 기록해 둔 것으로 바꾼다
-  window.demoExamples = () => {
-    const box = document.getElementById("examples"), who = document.getElementById("who").value;
-    box.innerHTML = "";
-    (D.examples[who] || []).forEach(t => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => window.send(t); box.appendChild(b); });
-  };
-  if (!isConsole) window.addEventListener("DOMContentLoaded", () => {
-    const who = document.getElementById("who");
-    who.addEventListener("change", window.demoExamples);
-    const t = setInterval(() => { if (who.options.length) { clearInterval(t); window.demoExamples(); } }, 50);
-  });
 })();

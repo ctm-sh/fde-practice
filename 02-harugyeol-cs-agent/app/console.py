@@ -122,7 +122,7 @@ def dashboard():
     m = store.metrics(DB)
     return {
         "kpi": {"total": n, "open": by_status["대기"] + by_status["처리중"], "waiting": by_status["대기"], "doing": by_status["처리중"],
-                "done": by_status["처리완료"], "today": per_day[today], "yesterday": per_day[yday],
+                "done": by_status["처리완료"], "late": sum(bool(r["due_at"]) and guide.time_left(r["due_at"])[1] for r in rows), "today": per_day[today], "yesterday": per_day[yday],
                 "ai_solved": sum(r["solved_by"] == "AI" for r in rows)},
         "by_type": [{"type": t, "title": guide.TYPE_TITLE.get(t, t), "n": c} for t, c in Counter(r["type"] for r in rows).most_common()],
         # 유형별 AI 대응률: 사람에게 넘기지 않고 AI 가 끝낸 이슈 ÷ 그 유형의 이슈 (AI 초안을 사람이 승인한 건은 사람 처리로 센다)
