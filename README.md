@@ -10,6 +10,7 @@
 |---|---|---|---|
 | [01. 일본 CS 에이전트](01-jp-apparel-cs/) | 로웰 스튜디오 (일본 진출 의류 쇼핑몰) | 답장이 느린 진짜 이유 찾기, 검수를 줄여 가는 기준, 8주 효과 보고 | [설계도](https://ctm-sh.github.io/fde-practice/01-jp-apparel-cs/showcase.html) · [콘솔](https://ctm-sh.github.io/fde-practice/01-jp-apparel-cs/app/) |
 | [02. 하루결 CS 에이전트](02-harugyeol-cs-agent/) | 하루결 (소형 가전 쇼핑몰) | AI 가 확정해서 말하면 안 되는 값을 구조로 막기, 사람에게 넘기는 흐름, 평가 100건 | [고객 사이트](https://ctm-sh.github.io/fde-practice/02-harugyeol-cs-agent/demo/index.html) · [직원 콘솔](https://ctm-sh.github.io/fde-practice/02-harugyeol-cs-agent/demo/console.html) |
+| [03. Chatly Analytics](03-chatly-analytics/) | Chatly (커뮤니티 메신저) | 원인 가설에서 이벤트와 지표를 거꾸로 설계하기, 설계한 지표로 대시보드 만들기, 계산 결과 교차 검증 | [대시보드](https://ctm-sh.github.io/fde-practice/03-chatly-analytics/) |
 
 ![하루결 직원 콘솔](02-harugyeol-cs-agent/docs/images/console.png)
 

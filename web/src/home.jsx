@@ -22,6 +22,11 @@ const WORKS = [
     found: '번역은 1~2분이면 끝났습니다. 답장은 한 사람에게 몰린 검수를 기다리느라 늦었습니다. 그래서 오류 없이 처리한 기록이 쌓인 유형부터 검수를 줄입니다.',
     links: [['상담 콘솔', '01-jp-apparel-cs/app/index.html'], ['설계도', '01-jp-apparel-cs/showcase.html']],
     img: '01-jp-apparel-cs/docs/images/home-draft', alt: '현지 배송 번호를 안내하는 일본어 답장 초안', w: 486, h: 390},
+  {title: 'Chatly Analytics', field: '커뮤니티 메신저의 신규 유저 리텐션 분석',
+    ask: '“신규 유저의 7일차 리텐션이 왜 낮은지 모르겠다.”',
+    found: '원인을 확인할 기록이 없었습니다. 그래서 원인 가설 7개를 세우고 이벤트 8개와 지표 16개를 거꾸로 설계한 뒤, 데모 데이터로 확인하는 대시보드까지 만들었습니다.',
+    links: [['대시보드', '03-chatly-analytics/index.html'], ['원인 가설', '03-chatly-analytics/index.html#hypotheses'], ['이벤트 사전', '03-chatly-analytics/index.html#events']],
+    img: '03-chatly-analytics/images/home', alt: '가입부터 답장 수신까지 단계별로 남은 유저 수', w: 560, h: 430},
 ];
 
 function Work({w}) {
@@ -53,13 +58,13 @@ const App = () => (
     <HStack hAlign="between" vAlign="end" gap={6} rowGap={3} wrap="wrap">
       <VStack gap={2}>
         <Heading level={1} type="display-2">FDE 실습</Heading>
-        <Prose size="lg" color="secondary">가상 고객사 두 곳의 상담 업무를 조사하고 도구로 만들었습니다.</Prose>
+        <Prose size="lg" color="secondary">가상 회사 세 곳의 문제를 조사하고 도구로 만들었습니다.</Prose>
       </VStack>
       <Link href="https://github.com/ctm-sh/fde-practice">GitHub 저장소</Link>
     </HStack>
     {WORKS.map(w => <VStack key={w.title} gap={10}><Divider /><Work w={w} /></VStack>)}
     <Divider />
-    <Prose type="supporting" color="secondary" style={{maxWidth: '68ch'}}>고객사, 인물, 주문, 수치는 모두 가상입니다. 온라인 데모에서는 AI가 동작하지 않습니다. 하루결 챗봇의 답은 실제 실행 때 기록한 것이고, 로웰의 답장 초안은 규칙으로 만든 템플릿입니다.</Prose>
+    <Prose type="supporting" color="secondary" style={{maxWidth: '68ch'}}>고객사, 인물, 주문, 유저, 수치는 모두 가상입니다. 온라인 데모에서는 AI가 동작하지 않습니다. 하루결 챗봇의 답은 실제 실행 때 기록한 것이고, 로웰의 답장 초안은 규칙으로 만든 템플릿입니다.</Prose>
   </VStack>
 );
 mount(lowellTheme, App);
